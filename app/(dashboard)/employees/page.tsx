@@ -172,7 +172,10 @@ export default function EmployeesPage() {
   const [attendanceLoading, setAttendanceLoading] = useState(false);
   const [attendanceSaving, setAttendanceSaving] = useState(false);
   const [attendanceError, setAttendanceError] = useState("");
-  const [selectedDate, setSelectedDate] = useState(today());
+const [selectedDate, setSelectedDate] = useState("");
+useEffect(() => {
+  setSelectedDate(today());
+}, []);
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
