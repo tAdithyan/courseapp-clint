@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState,useEffect } from "react";
 import {
   CalendarDays,
   Clock,
@@ -41,9 +41,11 @@ const attendanceRecords = [
 
 export default function AttendancePage() {
   const [search, setSearch] = useState("");
-  const [selectedDate, setSelectedDate] = useState(
-    new Date().toISOString().split("T")[0]
-  );
+  const [selectedDate, setSelectedDate] = useState("");
+
+useEffect(() => {
+  setSelectedDate(new Date().toISOString().split("T")[0]);
+}, []);
 
   const filteredRecords = attendanceRecords.filter((record) =>
     `${record.name} ${record.id}`
