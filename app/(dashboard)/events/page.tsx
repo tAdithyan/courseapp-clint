@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -159,19 +158,29 @@ function formatMonth(date: Date): string {
   });
 }
 
+// Format an HH:mm value without reading the current date/time.
 function formatTime(time: string): string {
   if (!time) return "Time not set";
 
-  const [hours, minutes] = time.split(":");
-  const date = new Date();
+  const [hoursString, minutesString] = time.split(":");
+  const hours = Number(hoursString);
+  const minutes = Number(minutesString);
 
-  date.setHours(Number(hours), Number(minutes));
+  if (
+    !Number.isInteger(hours) ||
+    !Number.isInteger(minutes) ||
+    hours < 0 ||
+    hours > 23 ||
+    minutes < 0 ||
+    minutes > 59
+  ) {
+    return "Time not set";
+  }
 
-  return date.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  });
+  const period = hours >= 12 ? "PM" : "AM";
+  const displayHours = hours % 12 || 12;
+
+  return `${displayHours}:${String(minutes).padStart(2, "0")} ${period}`;
 }
 
 function createCalendarDays(date: Date): (Date | null)[] {
@@ -223,10 +232,7 @@ function normalizeEvent(event: ApiEvent): EventItem {
   };
 }
 
-function getErrorMessage(
-  error: unknown,
-  fallback: string
-): string {
+function getErrorMessage(error: unknown, fallback: string): string {
   const apiError = error as ApiError;
 
   return (
@@ -242,7 +248,10 @@ function getErrorMessage(
 // ==========================================
 
 export default function EventsPage() {
-  const [currentDate, setCurrentDate] = useState<Date>(new Date());
+  // Current date is initialized after mount to avoid reading the clock
+  // during Next.js prerendering.
+  const [currentDate, setCurrentDate] = useState<Date | null>(null);
+  const [today, setToday] = useState("");
 
   const [events, setEvents] = useState<EventItem[]>([]);
 
@@ -261,7 +270,13 @@ export default function EventsPage() {
 
   const [selectionDate, setSelectionDate] = useState<string | null>(null);
 
-  const today = getLocalDateString(new Date());
+  // Initialize current date only in the browser after the component mounts.
+  useEffect(() => {
+    const now = new Date();
+
+    setCurrentDate(now);
+    setToday(getLocalDateString(now));
+  }, []);
 
   // ==========================================
   // FETCH EVENTS
@@ -299,11 +314,13 @@ export default function EventsPage() {
   // ==========================================
 
   const calendarDays = useMemo(
-    () => createCalendarDays(currentDate),
+    () => (currentDate ? createCalendarDays(currentDate) : []),
     [currentDate]
   );
 
   const monthEvents = useMemo(() => {
+    if (!currentDate) return [];
+
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
 
@@ -319,8 +336,10 @@ export default function EventsPage() {
   }, [events, currentDate]);
 
   const upcomingEvents = useMemo(() => {
+    if (!today) return [];
+
     return events
-      .filter((event) => event.date >= today)
+      .filter((event) => event.date && event.date >= today)
       .sort((a, b) => {
         const dateComparison = a.date.localeCompare(b.date);
 
@@ -339,7 +358,7 @@ export default function EventsPage() {
   // ==========================================
 
   function openAddForm(date: string): void {
-    if (date < today) return;
+    if (!today || date < today) return;
 
     setSelectionDate(null);
     setEditingId(null);
@@ -357,7 +376,7 @@ export default function EventsPage() {
   }
 
   function openEditForm(event: EventItem): void {
-    if (event.date < today) {
+    if (!today || event.date < today) {
       openViewForm(event);
       return;
     }
@@ -370,6 +389,8 @@ export default function EventsPage() {
   }
 
   function handleDateAction(dateString: string): void {
+    if (!today) return;
+
     const existingEvents = getEventsForDate(dateString);
 
     if (dateString < today) {
@@ -427,7 +448,7 @@ export default function EventsPage() {
       return;
     }
 
-    if (eventDate < today) {
+    if (!today || eventDate < today) {
       alert("You cannot create or edit events in the past.");
       return;
     }
@@ -506,6 +527,7 @@ export default function EventsPage() {
 
     if (
       !event ||
+      !today ||
       event.date < today ||
       isReadOnly ||
       isDeleting ||
@@ -549,6 +571,8 @@ export default function EventsPage() {
   // ==========================================
 
   function changeMonth(direction: number): void {
+    if (!currentDate) return;
+
     setCurrentDate(
       new Date(
         currentDate.getFullYear(),
@@ -559,7 +583,10 @@ export default function EventsPage() {
   }
 
   function goToToday(): void {
-    setCurrentDate(new Date());
+    const now = new Date();
+
+    setToday(getLocalDateString(now));
+    setCurrentDate(now);
   }
 
   function updateField<K extends keyof EventFormData>(
@@ -602,7 +629,8 @@ export default function EventsPage() {
           <button
             type="button"
             onClick={() => openAddForm(today)}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#115E59] hover:shadow-md active:scale-[0.98]"
+            disabled={!today}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#115E59] hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus size={18} />
             Add Event
@@ -684,7 +712,9 @@ export default function EventsPage() {
           <div className="flex flex-col justify-between gap-4 border-b border-[#EDF0F4] px-5 py-5 sm:flex-row sm:items-center sm:px-6">
             <div>
               <h2 className="text-lg font-bold text-slate-800">
-                {formatMonth(currentDate)}
+                {currentDate
+                  ? formatMonth(currentDate)
+                  : "Loading calendar..."}
               </h2>
 
               <p className="mt-1 text-xs text-slate-400">
@@ -696,7 +726,8 @@ export default function EventsPage() {
               <button
                 type="button"
                 onClick={goToToday}
-                className="rounded-lg border border-[#E2E8F0] px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-[#0F766E] hover:bg-teal-50 hover:text-[#0F766E]"
+                disabled={!currentDate}
+                className="rounded-lg border border-[#E2E8F0] px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-[#0F766E] hover:bg-teal-50 hover:text-[#0F766E] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Today
               </button>
@@ -704,8 +735,9 @@ export default function EventsPage() {
               <button
                 type="button"
                 onClick={() => changeMonth(-1)}
+                disabled={!currentDate}
                 aria-label="Previous month"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] text-slate-600 transition hover:bg-slate-50"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <ChevronLeft size={18} />
               </button>
@@ -713,8 +745,9 @@ export default function EventsPage() {
               <button
                 type="button"
                 onClick={() => changeMonth(1)}
+                disabled={!currentDate}
                 aria-label="Next month"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] text-slate-600 transition hover:bg-slate-50"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <ChevronRight size={18} />
               </button>
@@ -762,7 +795,14 @@ export default function EventsPage() {
 
               {/* DATE CELLS */}
               <div className="grid grid-cols-7 content-start items-start gap-1.5 bg-[#F8FAFC] p-2 sm:gap-2 sm:p-3">
-                {isLoading
+                {!currentDate
+                  ? Array.from({ length: 35 }).map((_, index) => (
+                      <div
+                        key={index}
+                        className="aspect-square w-full animate-pulse rounded-xl border border-[#E8EDF2] bg-white sm:rounded-2xl"
+                      />
+                    ))
+                  : isLoading
                   ? Array.from({ length: 35 }).map((_, index) => (
                       <div
                         key={index}
@@ -783,7 +823,7 @@ export default function EventsPage() {
                       const dayEvents = getEventsForDate(dateString);
 
                       const isToday = dateString === today;
-                      const isPast = dateString < today;
+                      const isPast = !!today && dateString < today;
 
                       const firstCategory = dayEvents[0]?.category;
 
@@ -889,7 +929,9 @@ export default function EventsPage() {
             </p>
 
             <p className="text-xs font-medium text-slate-500">
-              {formatMonth(currentDate)}
+              {currentDate
+                ? formatMonth(currentDate)
+                : "Loading calendar..."}
             </p>
           </div>
         </div>
@@ -1074,7 +1116,7 @@ export default function EventsPage() {
                       type="date"
                       required
                       disabled={isReadOnly}
-                      min={today}
+                      min={today || undefined}
                       value={formData.date}
                       onChange={(e) =>
                         updateField("date", e.target.value)
@@ -1288,7 +1330,7 @@ export default function EventsPage() {
                   {!isReadOnly && (
                     <button
                       type="submit"
-                      disabled={isSaving || isDeleting}
+                      disabled={isSaving || isDeleting || !today}
                       className="inline-flex items-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#115E59] hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isSaving ? (
