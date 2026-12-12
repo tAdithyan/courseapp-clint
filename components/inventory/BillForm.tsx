@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -11,6 +12,7 @@ import {
   formatCurrency,
   todayString,
 } from "@/lib/inventory";
+
 import type {
   BillRow,
   CustomerRow,
@@ -71,11 +73,14 @@ export default function BillForm({
 
   const [partyId, setPartyId] = useState("");
   const [partyName, setPartyName] = useState("");
-  const [date, setDate] = useState(todayString());
+
+  // Initialize with a stable value during prerender.
+  const [date, setDate] = useState("");
+
   const [paymentMethod, setPaymentMethod] = useState("Cash");
   const [paidAmount, setPaidAmount] = useState("0");
   const [notes, setNotes] = useState("");
-  const [lines, setLines] = useState<Line[]>([emptyLine()]);
+  const [lines, setLines] = useState<Line[]>([]);
 
   const [loadingOptions, setLoadingOptions] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -90,16 +95,20 @@ export default function BillForm({
       setPartyId(
         (isPurchase ? initial.supplierId : initial.customerId) || ""
       );
+
       setPartyName(
         (isPurchase ? initial.supplierName : initial.customerName) || ""
       );
+
       setDate(
         (isPurchase ? initial.purchaseDate : initial.salesDate) ||
           todayString()
       );
+
       setPaymentMethod(initial.paymentMethod || "Cash");
       setPaidAmount(String(initial.paidAmount ?? 0));
       setNotes(initial.notes || "");
+
       setLines(
         (initial.items || []).map((item) => ({
           key: `${item.productId}-${Math.random()}`,
@@ -125,7 +134,10 @@ export default function BillForm({
 
       try {
         const [productReply, partyReply] = await Promise.all([
-          api.get("/products", { params: { limit: 200, status: "Active" } }),
+          api.get("/products", {
+            params: { limit: 200, status: "Active" },
+          }),
+
           api.get(isPurchase ? "/suppliers" : "/customers", {
             params: { all: "true" },
           }),
@@ -179,26 +191,49 @@ export default function BillForm({
     });
 
     const subtotal = round2(
-      items.reduce((sum, item) => sum + item.quantity * item.rate, 0)
+      items.reduce(
+        (sum, item) => sum + item.quantity * item.rate,
+        0
+      )
     );
 
     const discountTotal = round2(
-      items.reduce((sum, item) => sum + Math.min(item.discount, item.quantity * item.rate), 0)
+      items.reduce(
+        (sum, item) =>
+          sum +
+          Math.min(item.discount, item.quantity * item.rate),
+        0
+      )
     );
 
-    const gstTotal = round2(items.reduce((sum, item) => sum + item.gstAmount, 0));
+    const gstTotal = round2(
+      items.reduce((sum, item) => sum + item.gstAmount, 0)
+    );
 
-    const grandTotal = round2(subtotal - discountTotal + gstTotal);
+    const grandTotal = round2(
+      subtotal - discountTotal + gstTotal
+    );
 
-    return { items, subtotal, discountTotal, gstTotal, grandTotal };
+    return {
+      items,
+      subtotal,
+      discountTotal,
+      gstTotal,
+      grandTotal,
+    };
   }, [lines, productById]);
 
   const paid = Number(paidAmount) || 0;
-  const balance = round2(Math.max(computed.grandTotal - paid, 0));
+
+  const balance = round2(
+    Math.max(computed.grandTotal - paid, 0)
+  );
 
   const updateLine = (key: string, patch: Partial<Line>) => {
     setLines((list) =>
-      list.map((line) => (line.key === key ? { ...line, ...patch } : line))
+      list.map((line) =>
+        line.key === key ? { ...line, ...patch } : line
+      )
     );
   };
 
@@ -208,9 +243,15 @@ export default function BillForm({
     updateLine(key, {
       productId,
       rate: product
-        ? String(isPurchase ? product.purchaseRate : product.salesRate)
+        ? String(
+            isPurchase
+              ? product.purchaseRate
+              : product.salesRate
+          )
         : "",
-      gstPercentage: product ? String(product.gstPercentage || 0) : "0",
+      gstPercentage: product
+        ? String(product.gstPercentage || 0)
+        : "0",
     });
   };
 
@@ -219,12 +260,23 @@ export default function BillForm({
 
     const party = isPurchase ? suppliers : customers;
 
-    const selectedParty = party.find((item) => item._id === partyId);
+    const selectedParty = party.find(
+      (item) => item._id === partyId
+    );
 
     const name = selectedParty?.name || partyName.trim();
 
     if (!name) {
-      setError(isPurchase ? "Select a supplier." : "Select a customer.");
+      setError(
+        isPurchase
+          ? "Select a supplier."
+          : "Select a customer."
+      );
+      return;
+    }
+
+    if (!date) {
+      setError("Please select a bill date.");
       return;
     }
 
@@ -240,6 +292,16 @@ export default function BillForm({
       return;
     }
 
+    if (items.some((line) => Number(line.rate) < 0)) {
+      setError("Product rate cannot be negative.");
+      return;
+    }
+
+    if (paid < 0) {
+      setError("Paid amount cannot be negative.");
+      return;
+    }
+
     if (paid > computed.grandTotal + 0.01) {
       setError("Paid amount cannot be more than the grand total.");
       return;
@@ -249,12 +311,17 @@ export default function BillForm({
 
     try {
       const payload: Record<string, unknown> = {
-        [isPurchase ? "supplierId" : "customerId"]: partyId || null,
+        [isPurchase ? "supplierId" : "customerId"]:
+          partyId || null,
+
         [isPurchase ? "supplierName" : "customerName"]: name,
+
         [isPurchase ? "purchaseDate" : "salesDate"]: date,
+
         paymentMethod,
         paidAmount: paid,
         notes,
+
         items: items.map((line) => ({
           productId: line.productId,
           quantity: Number(line.quantity),
@@ -275,7 +342,9 @@ export default function BillForm({
           `${isPurchase ? "Purchase" : "Sale"} saved successfully`
       );
     } catch (requestError) {
-      setError(errorMessage(requestError, "Unable to save this bill."));
+      setError(
+        errorMessage(requestError, "Unable to save this bill.")
+      );
     } finally {
       setSaving(false);
     }
@@ -313,7 +382,7 @@ export default function BillForm({
           <button
             type="button"
             onClick={submit}
-            disabled={saving || loadingOptions}
+            disabled={saving || loadingOptions || !date}
             className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
           >
             {saving && <Spinner size={14} />}
@@ -370,13 +439,19 @@ export default function BillForm({
       {!partyId && (
         <div className="mt-3">
           <Field
-            label={isPurchase ? "Or type a supplier name" : "Or type a customer name"}
+            label={
+              isPurchase
+                ? "Or type a supplier name"
+                : "Or type a customer name"
+            }
             hint="A name is enough when the party is not in the list."
           >
             <TextInput
               value={partyName}
               onChange={(event) => setPartyName(event.target.value)}
-              placeholder={isPurchase ? "Supplier name" : "Customer name"}
+              placeholder={
+                isPurchase ? "Supplier name" : "Customer name"
+              }
             />
           </Field>
         </div>
@@ -435,7 +510,9 @@ export default function BillForm({
                       step="any"
                       value={line.quantity}
                       onChange={(event) =>
-                        updateLine(line.key, { quantity: event.target.value })
+                        updateLine(line.key, {
+                          quantity: event.target.value,
+                        })
                       }
                       className={`${controlClass} w-24 py-2 text-right`}
                     />
@@ -448,7 +525,9 @@ export default function BillForm({
                       step="any"
                       value={line.rate}
                       onChange={(event) =>
-                        updateLine(line.key, { rate: event.target.value })
+                        updateLine(line.key, {
+                          rate: event.target.value,
+                        })
                       }
                       className={`${controlClass} w-24 py-2 text-right`}
                     />
@@ -461,7 +540,9 @@ export default function BillForm({
                       step="any"
                       value={line.discount}
                       onChange={(event) =>
-                        updateLine(line.key, { discount: event.target.value })
+                        updateLine(line.key, {
+                          discount: event.target.value,
+                        })
                       }
                       className={`${controlClass} w-24 py-2 text-right`}
                     />
@@ -512,7 +593,9 @@ export default function BillForm({
 
       <button
         type="button"
-        onClick={() => setLines((list) => [...list, emptyLine()])}
+        onClick={() =>
+          setLines((list) => [...list, emptyLine()])
+        }
         className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-3 py-2 text-xs font-semibold text-teal-700 hover:border-teal-500 hover:bg-teal-50"
       >
         <Plus size={14} />
@@ -532,9 +615,20 @@ export default function BillForm({
         </div>
 
         <div className="min-w-[260px] rounded-lg border border-gray-100 bg-gray-50/60 p-3 text-sm">
-          <Row label="Subtotal" value={formatCurrency(computed.subtotal)} />
-          <Row label="Discount" value={`- ${formatCurrency(computed.discountTotal)}`} />
-          <Row label="GST" value={formatCurrency(computed.gstTotal)} />
+          <Row
+            label="Subtotal"
+            value={formatCurrency(computed.subtotal)}
+          />
+
+          <Row
+            label="Discount"
+            value={`- ${formatCurrency(computed.discountTotal)}`}
+          />
+
+          <Row
+            label="GST"
+            value={formatCurrency(computed.gstTotal)}
+          />
 
           <div className="my-2 border-t border-gray-200" />
 
@@ -588,7 +682,13 @@ function Row({
 }) {
   return (
     <div className="flex items-center justify-between py-0.5">
-      <span className={strong ? "text-sm font-bold text-gray-800" : "text-xs text-gray-500"}>
+      <span
+        className={
+          strong
+            ? "text-sm font-bold text-gray-800"
+            : "text-xs text-gray-500"
+        }
+      >
         {label}
       </span>
 
