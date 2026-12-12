@@ -1,247 +1,247 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-
-import { ClipboardCheck, Loader2, RefreshCw } from "lucide-react";
-
-import api from "@/lib/axios";
+import { useEffect, useMemo, useState } from "react";
 import {
-  getEmployeeSession,
-  formatDate,
-  type EmployeeSession,
-} from "@/lib/employeeSession";
+  CalendarDays,
+  Clock,
+  Users,
+  CheckCircle,
+  XCircle,
+  Search,
+  MoreHorizontal,
+} from "lucide-react";
 
-type AttendanceStatus = "Present" | "Absent" | "Late" | "Leave";
+const attendanceRecords = [
+  {
+    id: "EMP001",
+    name: "Employee One",
+    role: "Course Coordinator",
+    checkIn: "09:00 AM",
+    checkOut: "05:30 PM",
+    status: "Present",
+  },
+  {
+    id: "EMP002",
+    name: "Employee Two",
+    role: "Administrator",
+    checkIn: "09:15 AM",
+    checkOut: "05:30 PM",
+    status: "Present",
+  },
+  {
+    id: "EMP003",
+    name: "Employee Three",
+    role: "Accountant",
+    checkIn: "--",
+    checkOut: "--",
+    status: "Absent",
+  },
+];
 
-type AttendanceRow = {
-  _id: string;
-  date: string;
-  checkIn: string;
-  checkOut: string;
-  status: AttendanceStatus;
-  remarks: string;
-};
+// Use the browser's local calendar date. This function is called only
+// inside useEffect, so the current time is never read during prerendering.
+function getLocalDateString(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
 
-type Summary = {
-  total: number;
-  present: number;
-  absent: number;
-  late: number;
-  leave: number;
-};
+  return `${year}-${month}-${day}`;
+}
 
-const statusStyle: Record<AttendanceStatus, string> = {
-  Present: "bg-emerald-50 text-emerald-700",
-  Absent: "bg-red-50 text-red-700",
-  Late: "bg-amber-50 text-amber-700",
-  Leave: "bg-blue-50 text-blue-700",
-};
-
-const currentMonth = () => {
-  const d = new Date();
-
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-};
-
-const monthRange = (month: string) => {
-  const [year, monthNumber] = month.split("-").map(Number);
-  const lastDay = new Date(year, monthNumber, 0).getDate();
-
-  return {
-    from: `${month}-01`,
-    to: `${month}-${String(lastDay).padStart(2, "0")}`,
-  };
-};
-
-export default function MyAttendancePage() {
-  const router = useRouter();
-
-  const [employee, setEmployee] = useState<EmployeeSession | null>(null);
-  const [month, setMonth] = useState(currentMonth());
-  const [rows, setRows] = useState<AttendanceRow[]>([]);
-  const [summary, setSummary] = useState<Summary>({
-    total: 0,
-    present: 0,
-    absent: 0,
-    late: 0,
-    leave: 0,
-  });
-  const [loading, setLoading] = useState(true);
-  const [pageError, setPageError] = useState("");
-
-  const loadAttendance = useCallback(
-    async (employeeId: string, monthValue: string) => {
-      setLoading(true);
-      setPageError("");
-
-      try {
-        const { from, to } = monthRange(monthValue);
-
-        const reply = await api.get(`/employees/${employeeId}/attendance`, {
-          params: { from, to, _t: Date.now() },
-        });
-
-        setRows(reply.data?.attendance || []);
-        setSummary(
-          reply.data?.summary || {
-            total: 0,
-            present: 0,
-            absent: 0,
-            late: 0,
-            leave: 0,
-          }
-        );
-      } catch (error: any) {
-        setPageError(
-          error?.response?.data?.message ||
-            "Unable to load your attendance."
-        );
-      } finally {
-        setLoading(false);
-      }
-    },
-    []
-  );
+export default function AttendancePage() {
+  const [search, setSearch] = useState("");
+  const [selectedDate, setSelectedDate] = useState("");
 
   useEffect(() => {
-    const session = getEmployeeSession();
+    setSelectedDate(getLocalDateString(new Date()));
+  }, []);
 
-    if (!session) {
-      router.replace("/login");
-      return;
-    }
+  const filteredRecords = useMemo(() => {
+    const query = search.trim().toLowerCase();
 
-    setEmployee(session);
-    loadAttendance(session._id, month);
-  }, [loadAttendance, month, router]);
+    if (!query) return attendanceRecords;
 
-  const stats = [
-    { label: "Present", value: summary.present },
-    { label: "Absent", value: summary.absent },
-    { label: "Late", value: summary.late },
-    { label: "Leave", value: summary.leave },
-  ];
+    return attendanceRecords.filter((record) =>
+      `${record.name} ${record.id}`.toLowerCase().includes(query)
+    );
+  }, [search]);
+
+  const presentCount = attendanceRecords.filter(
+    (record) => record.status === "Present"
+  ).length;
+
+  const absentCount = attendanceRecords.filter(
+    (record) => record.status === "Absent"
+  ).length;
+
+  const attendanceRate =
+    attendanceRecords.length > 0
+      ? ((presentCount / attendanceRecords.length) * 100).toFixed(1)
+      : "0.0";
 
   return (
-    <div className="space-y-5 pb-6 text-gray-700">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">My Attendance</h1>
-
+          <h1 className="text-2xl font-bold text-gray-900">
+            Attendance Management
+          </h1>
           <p className="mt-1 text-sm text-gray-500">
-            {employee
-              ? `${employee.name} · ${employee.employeeCode}`
-              : "Loading..."}
+            Track employee attendance and working hours.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <input
-            type="month"
-            value={month}
-            onChange={(e) => setMonth(e.target.value || currentMonth())}
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700"
-          />
-
-          <button
-            onClick={() => employee && loadAttendance(employee._id, month)}
-            className="rounded-lg border border-gray-200 bg-white p-2.5 text-gray-600 hover:bg-gray-50"
-            title="Refresh"
-          >
-            <RefreshCw size={17} />
-          </button>
-        </div>
+        <button
+          type="button"
+          disabled={!selectedDate}
+          className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          + Mark Attendance
+        </button>
       </div>
 
-      {pageError && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
-          {pageError}
-        </p>
-      )}
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {stats.map((stat) => (
-          <div
-            key={stat.label}
-            className="rounded-xl border border-gray-100 bg-white p-4"
-          >
-            <p className="text-[11px] font-medium text-gray-500">
-              {stat.label}
-            </p>
-
-            <p className="mt-1 text-2xl font-bold text-gray-900">
-              {loading ? "—" : stat.value}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      <section className="overflow-hidden rounded-xl border border-gray-100 bg-white">
-        <div className="border-b border-gray-100 px-4 py-3">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-gray-900">
-            <ClipboardCheck size={15} className="text-gray-400" />
-            Attendance records
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl border bg-white p-5">
+          <Users className="mb-3 text-blue-600" size={22} />
+          <p className="text-sm text-gray-500">Total Employees</p>
+          <h2 className="mt-1 text-2xl font-bold">
+            {attendanceRecords.length}
           </h2>
         </div>
 
-        {loading ? (
-          <p className="flex items-center gap-2 p-4 text-xs text-teal-700">
-            <Loader2 size={13} className="animate-spin" />
-            Loading attendance...
-          </p>
-        ) : rows.length === 0 ? (
-          <p className="p-6 text-center text-sm text-gray-500">
-            No attendance records in this month.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 text-[11px] uppercase text-gray-500">
-                <tr>
-                  <th className="px-4 py-2.5 font-semibold">Date</th>
-                  <th className="px-4 py-2.5 font-semibold">Status</th>
-                  <th className="px-4 py-2.5 font-semibold">Check In</th>
-                  <th className="px-4 py-2.5 font-semibold">Check Out</th>
-                  <th className="px-4 py-2.5 font-semibold">Remarks</th>
-                </tr>
-              </thead>
+        <div className="rounded-xl border bg-white p-5">
+          <CheckCircle className="mb-3 text-green-600" size={22} />
+          <p className="text-sm text-gray-500">Present Today</p>
+          <h2 className="mt-1 text-2xl font-bold">{presentCount}</h2>
+        </div>
 
-              <tbody className="divide-y divide-gray-100">
-                {rows.map((row) => (
-                  <tr key={row._id} className="hover:bg-gray-50">
-                    <td className="px-4 py-2.5 whitespace-nowrap">
-                      {formatDate(row.date)}
-                    </td>
+        <div className="rounded-xl border bg-white p-5">
+          <XCircle className="mb-3 text-red-500" size={22} />
+          <p className="text-sm text-gray-500">Absent Today</p>
+          <h2 className="mt-1 text-2xl font-bold">{absentCount}</h2>
+        </div>
 
-                    <td className="px-4 py-2.5">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                          statusStyle[row.status]
-                        }`}
-                      >
-                        {row.status}
-                      </span>
-                    </td>
+        <div className="rounded-xl border bg-white p-5">
+          <Clock className="mb-3 text-purple-600" size={22} />
+          <p className="text-sm text-gray-500">Attendance Rate</p>
+          <h2 className="mt-1 text-2xl font-bold">{attendanceRate}%</h2>
+        </div>
+      </div>
 
-                    <td className="px-4 py-2.5 text-gray-600">
-                      {row.checkIn || "—"}
-                    </td>
-
-                    <td className="px-4 py-2.5 text-gray-600">
-                      {row.checkOut || "—"}
-                    </td>
-
-                    <td className="px-4 py-2.5 text-gray-500">
-                      {row.remarks || "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <div className="rounded-xl border bg-white">
+        <div className="flex flex-col justify-between gap-4 border-b p-5 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="font-semibold text-gray-900">
+              Daily Attendance
+            </h2>
+            <p className="mt-1 text-sm text-gray-500">
+              Employee attendance records
+            </p>
           </div>
-        )}
-      </section>
+
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="flex items-center gap-2 rounded-lg border px-3">
+              <CalendarDays size={17} className="text-gray-400" />
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="py-2 text-sm outline-none"
+              />
+            </div>
+
+            <div className="relative">
+              <Search
+                size={18}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search employees..."
+                className="w-full rounded-lg border py-2 pl-10 pr-4 text-sm outline-none focus:border-blue-500 sm:w-56"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-gray-50 text-gray-500">
+              <tr>
+                <th className="px-5 py-3 font-medium">Employee</th>
+                <th className="px-5 py-3 font-medium">Role</th>
+                <th className="px-5 py-3 font-medium">Check In</th>
+                <th className="px-5 py-3 font-medium">Check Out</th>
+                <th className="px-5 py-3 font-medium">Status</th>
+                <th className="px-5 py-3 font-medium">Actions</th>
+              </tr>
+            </thead>
+
+            <tbody className="divide-y">
+              {filteredRecords.map((record) => (
+                <tr key={record.id} className="hover:bg-gray-50">
+                  <td className="px-5 py-4 font-medium text-gray-900">
+                    {record.name}
+                    <p className="mt-1 text-xs text-gray-400">
+                      {record.id}
+                    </p>
+                  </td>
+
+                  <td className="px-5 py-4 text-gray-600">
+                    {record.role}
+                  </td>
+
+                  <td className="px-5 py-4 text-gray-600">
+                    {record.checkIn}
+                  </td>
+
+                  <td className="px-5 py-4 text-gray-600">
+                    {record.checkOut}
+                  </td>
+
+                  <td className="px-5 py-4">
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-medium ${
+                        record.status === "Present"
+                          ? "bg-green-100 text-green-700"
+                          : "bg-red-100 text-red-700"
+                      }`}
+                    >
+                      {record.status}
+                    </span>
+                  </td>
+
+                  <td className="px-5 py-4">
+                    <button
+                      type="button"
+                      aria-label={`Actions for ${record.name}`}
+                      className="rounded-lg p-2 hover:bg-gray-100"
+                    >
+                      <MoreHorizontal size={18} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+
+              {filteredRecords.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="px-5 py-10 text-center text-gray-500"
+                  >
+                    No attendance records found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="border-t px-5 py-3 text-xs text-gray-500">
+          Selected date: {selectedDate || "Loading date..."}
+        </div>
+      </div>
     </div>
   );
 }

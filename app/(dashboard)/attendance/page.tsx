@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useState,useEffect } from "react";
 import {
   CalendarDays,
   Clock,
@@ -38,46 +39,19 @@ const attendanceRecords = [
   },
 ];
 
-// Use the browser's local calendar date. This function is called only
-// inside useEffect, so the current time is never read during prerendering.
-function getLocalDateString(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
 export default function AttendancePage() {
   const [search, setSearch] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
 
-  useEffect(() => {
-    setSelectedDate(getLocalDateString(new Date()));
-  }, []);
+useEffect(() => {
+  setSelectedDate(new Date().toISOString().split("T")[0]);
+}, []);
 
-  const filteredRecords = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    if (!query) return attendanceRecords;
-
-    return attendanceRecords.filter((record) =>
-      `${record.name} ${record.id}`.toLowerCase().includes(query)
-    );
-  }, [search]);
-
-  const presentCount = attendanceRecords.filter(
-    (record) => record.status === "Present"
-  ).length;
-
-  const absentCount = attendanceRecords.filter(
-    (record) => record.status === "Absent"
-  ).length;
-
-  const attendanceRate =
-    attendanceRecords.length > 0
-      ? ((presentCount / attendanceRecords.length) * 100).toFixed(1)
-      : "0.0";
+  const filteredRecords = attendanceRecords.filter((record) =>
+    `${record.name} ${record.id}`
+      .toLowerCase()
+      .includes(search.toLowerCase())
+  );
 
   return (
     <div className="space-y-6">
@@ -91,11 +65,7 @@ export default function AttendancePage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          disabled={!selectedDate}
-          className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        <button className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700">
           + Mark Attendance
         </button>
       </div>
@@ -104,27 +74,25 @@ export default function AttendancePage() {
         <div className="rounded-xl border bg-white p-5">
           <Users className="mb-3 text-blue-600" size={22} />
           <p className="text-sm text-gray-500">Total Employees</p>
-          <h2 className="mt-1 text-2xl font-bold">
-            {attendanceRecords.length}
-          </h2>
+          <h2 className="mt-1 text-2xl font-bold">3</h2>
         </div>
 
         <div className="rounded-xl border bg-white p-5">
           <CheckCircle className="mb-3 text-green-600" size={22} />
           <p className="text-sm text-gray-500">Present Today</p>
-          <h2 className="mt-1 text-2xl font-bold">{presentCount}</h2>
+          <h2 className="mt-1 text-2xl font-bold">2</h2>
         </div>
 
         <div className="rounded-xl border bg-white p-5">
           <XCircle className="mb-3 text-red-500" size={22} />
           <p className="text-sm text-gray-500">Absent Today</p>
-          <h2 className="mt-1 text-2xl font-bold">{absentCount}</h2>
+          <h2 className="mt-1 text-2xl font-bold">1</h2>
         </div>
 
         <div className="rounded-xl border bg-white p-5">
           <Clock className="mb-3 text-purple-600" size={22} />
           <p className="text-sm text-gray-500">Attendance Rate</p>
-          <h2 className="mt-1 text-2xl font-bold">{attendanceRate}%</h2>
+          <h2 className="mt-1 text-2xl font-bold">66.7%</h2>
         </div>
       </div>
 
@@ -213,11 +181,7 @@ export default function AttendancePage() {
                   </td>
 
                   <td className="px-5 py-4">
-                    <button
-                      type="button"
-                      aria-label={`Actions for ${record.name}`}
-                      className="rounded-lg p-2 hover:bg-gray-100"
-                    >
+                    <button className="rounded-lg p-2 hover:bg-gray-100">
                       <MoreHorizontal size={18} />
                     </button>
                   </td>
@@ -226,10 +190,7 @@ export default function AttendancePage() {
 
               {filteredRecords.length === 0 && (
                 <tr>
-                  <td
-                    colSpan={6}
-                    className="px-5 py-10 text-center text-gray-500"
-                  >
+                  <td colSpan={6} className="px-5 py-10 text-center text-gray-500">
                     No attendance records found.
                   </td>
                 </tr>
@@ -239,7 +200,7 @@ export default function AttendancePage() {
         </div>
 
         <div className="border-t px-5 py-3 text-xs text-gray-500">
-          Selected date: {selectedDate || "Loading date..."}
+          Selected date: {selectedDate}
         </div>
       </div>
     </div>
