@@ -176,10 +176,10 @@ const [selectedDate, setSelectedDate] = useState("");
 useEffect(() => {
   setSelectedDate(today());
 }, []);
-  const [calendarMonth, setCalendarMonth] = useState(() => {
-    const d = new Date();
-    return new Date(d.getFullYear(), d.getMonth(), 1);
-  });
+const [calendarMonth, setCalendarMonth] = useState(() => {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), 1);
+});
 
   const [attendanceForm, setAttendanceForm] = useState({
     date: today(),
@@ -366,15 +366,28 @@ useEffect(() => {
     }
   };
 
-  const monthStart = `${calendarMonth.getFullYear()}-${String(calendarMonth.getMonth() + 1).padStart(2, "0")}-01`;
+const monthStart = calendarMonth
+  ? new Date(
+      calendarMonth.getFullYear(),
+      calendarMonth.getMonth(),
+      1
+    )
+  : null;
 
-  const lastDay = new Date(
-    calendarMonth.getFullYear(),
-    calendarMonth.getMonth() + 1,
-    0
-  ).getDate();
-
-  const monthEnd = `${calendarMonth.getFullYear()}-${String(calendarMonth.getMonth() + 1).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+  const lastDay = calendarMonth
+    ? new Date(
+        calendarMonth.getFullYear(),
+        calendarMonth.getMonth() + 1,
+        0
+      ).getDate()
+    : 0;
+const monthEnd = calendarMonth
+  ? new Date(
+      calendarMonth.getFullYear(),
+      calendarMonth.getMonth() + 1,
+      0
+    )
+  : null;
 
   const fetchAttendance = useCallback(async () => {
     if (!attendanceEmployee) return;
@@ -418,6 +431,8 @@ useEffect(() => {
   };
 
   const calendarDays = useMemo(() => {
+    if (!calendarMonth) return [];
+
     const year = calendarMonth.getFullYear();
     const month = calendarMonth.getMonth();
     const firstDay = new Date(year, month, 1).getDay();
