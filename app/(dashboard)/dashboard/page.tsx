@@ -68,12 +68,13 @@ const emptySummary: WorkshopSummary = {
 };
 
 const monthLabel = (month: string) => {
-  const [year, value] = month.split("-");
+  const monthNames = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+  ];
+  const monthNumber = Number(month.split("-")[1]);
 
-  return new Date(Number(year), Number(value) - 1, 1).toLocaleDateString(
-    "en-US",
-    { month: "short" }
-  );
+  return monthNames[monthNumber - 1] || month;
 };
 
 const STORAGE_KEY = "courseflow-events";
@@ -128,14 +129,25 @@ const categoryColors: Record<EventCategory, string> = {
 const formatTime = (time: string) => {
   if (!time) return "";
 
-  const [hours, minutes] = time.split(":");
-  const date = new Date();
-  date.setHours(Number(hours), Number(minutes));
+  const [rawHours, rawMinutes] = time.split(":");
+  const hours = Number(rawHours);
+  const minutes = Number(rawMinutes);
 
-  return date.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  if (
+    !Number.isInteger(hours) ||
+    !Number.isInteger(minutes) ||
+    hours < 0 ||
+    hours > 23 ||
+    minutes < 0 ||
+    minutes > 59
+  ) {
+    return time;
+  }
+
+  const displayHours = hours % 12 || 12;
+  const period = hours >= 12 ? "PM" : "AM";
+
+  return `${displayHours}:${String(minutes).padStart(2, "0")} ${period}`;
 };
 
 export default function DashboardPage() {
@@ -144,6 +156,19 @@ export default function DashboardPage() {
   const [summary, setSummary] = useState<WorkshopSummary>(emptySummary);
   const [workshopLoading, setWorkshopLoading] = useState(true);
   const [workshopError, setWorkshopError] = useState("");
+  const [todayString, setTodayString] = useState("");
+
+  useEffect(() => {
+    const now = new Date();
+
+    const formattedToday = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, "0"),
+      String(now.getDate()).padStart(2, "0"),
+    ].join("-");
+
+    setTodayString(formattedToday);
+  }, []);
 
   useEffect(() => {
     try {
@@ -186,14 +211,8 @@ export default function DashboardPage() {
     };
   }, []);
 
-  const today = new Date();
-  const todayString = [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, "0"),
-    String(today.getDate()).padStart(2, "0"),
-  ].join("-");
-
-  const upcomingEvents = events
+  const upcomingEvents = todayString
+    ? events
     .filter((event) => event.date >= todayString)
     .sort((a, b) => {
       const dateComparison = a.date.localeCompare(b.date);
@@ -202,7 +221,8 @@ export default function DashboardPage() {
 
       return a.time.localeCompare(b.time);
     })
-    .slice(0, 5);
+    .slice(0, 5)
+    : [];
 
   const maxMonthFees = useMemo(
     () => Math.max(...summary.monthly.map((month) => month.fees), 1),
