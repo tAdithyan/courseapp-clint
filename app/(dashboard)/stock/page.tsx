@@ -61,7 +61,7 @@ export default function StockPage() {
   const [adjustType, setAdjustType] = useState("INCREASE");
   const [quantity, setQuantity] = useState("1");
   const [reason, setReason] = useState("");
-  const [adjustDate, setAdjustDate] = useState(todayString());
+  const [adjustDate, setAdjustDate] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [notice, setNotice] = useState("");

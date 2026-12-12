@@ -74,8 +74,18 @@ type WorkshopRow = {
   totalFees: number;
 };
 
+let studentRowCount = 0;
+
+// A stable key for each row. No Date or random value, so the
+// server render and the browser render use the same key.
+const nextRowKey = () => {
+  studentRowCount += 1;
+
+  return `student-${studentRowCount}`;
+};
+
 const emptyStudent = (): StudentRow => ({
-  key: `${Date.now()}-${Math.random()}`,
+  key: nextRowKey(),
   name: "",
   contact: "",
   attended: true,
@@ -85,7 +95,7 @@ const emptyStudent = (): StudentRow => ({
 
 const emptyForm = {
   title: "",
-  date: todayString(),
+  date: "",
   location: "",
   notes: "",
 };
@@ -148,6 +158,13 @@ export default function WorkshopsPage() {
     return () => clearTimeout(timer);
   }, [loadWorkshops]);
 
+  // Set the current date after mount, so the first render is stable.
+  useEffect(() => {
+    setForm((current) =>
+      current.date ? current : { ...current, date: todayString() }
+    );
+  }, []);
+
   const formTotal = useMemo(
     () =>
       students.reduce((sum, student) => sum + (Number(student.fees) || 0), 0),
@@ -173,7 +190,7 @@ export default function WorkshopsPage() {
     setStudents(
       workshop.students.length > 0
         ? workshop.students.map((student) => ({
-            key: `${Math.random()}`,
+            key: nextRowKey(),
             name: student.name,
             contact: student.contact || "",
             attended: student.attended,

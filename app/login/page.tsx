@@ -20,6 +20,14 @@ import {
   Globe,
 } from "lucide-react";
 
+// The API address comes from the environment, so the deployed app
+// talks to the deployed backend. Local development uses port 5000.
+const API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"
+).replace(/\/+$/, "");
+
+const API_ORIGIN = API_BASE.replace(/\/api\/v1$/, "");
+
 interface LoginResponse {
   success: boolean;
   message: string;
@@ -163,7 +171,7 @@ export default function LoginPage() {
       setIsSubmitting(true);
 
       const response = await axios.post<LoginResponse>(
-        "http://localhost:5000/api/companies/companylogin",
+        `${API_ORIGIN}/api/companies/companylogin`,
         {
           slug: form.slug.trim().toLowerCase(),
           email: form.email.trim().toLowerCase(),
@@ -241,7 +249,7 @@ export default function LoginPage() {
       setIsSubmitting(true);
 
       const response = await axios.post(
-        "http://localhost:5000/api/v1/employees/login",
+        `${API_BASE}/employees/login`,
         {
           companySlug: employeeForm.slug.trim().toLowerCase(),
           identifier: employeeForm.identifier.trim(),
