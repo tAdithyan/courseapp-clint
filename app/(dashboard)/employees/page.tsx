@@ -172,17 +172,12 @@ export default function EmployeesPage() {
   const [attendanceLoading, setAttendanceLoading] = useState(false);
   const [attendanceSaving, setAttendanceSaving] = useState(false);
   const [attendanceError, setAttendanceError] = useState("");
-const [selectedDate, setSelectedDate] = useState("");
-useEffect(() => {
-  setSelectedDate(today());
-}, []);
-const [calendarMonth, setCalendarMonth] = useState(() => {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), 1);
-});
+  const [currentDate, setCurrentDate] = useState("");
+  const [selectedDate, setSelectedDate] = useState("");
+  const [calendarMonth, setCalendarMonth] = useState<Date | null>(null);
 
   const [attendanceForm, setAttendanceForm] = useState({
-    date: today(),
+    date: "",
     checkIn: "09:00",
     checkOut: "17:00",
     status: "Present" as AttendanceStatus,
@@ -195,14 +190,28 @@ const [calendarMonth, setCalendarMonth] = useState(() => {
   const [visitsLoading, setVisitsLoading] = useState(false);
   const [visitsSaving, setVisitsSaving] = useState(false);
   const [visitsError, setVisitsError] = useState("");
-  const [visitMonth, setVisitMonth] = useState(today().slice(0, 7));
+  const [visitMonth, setVisitMonth] = useState("");
   const [visitForm, setVisitForm] = useState({
-    date: today(),
+    date: "",
     schoolId: "",
     classId: "",
     status: "VISITED" as VisitStatus,
     remarks: "",
   });
+
+  // Read the current date only after the component mounts. This keeps
+  // the server prerender deterministic and avoids Next.js prerender errors.
+  useEffect(() => {
+    const date = today();
+    const now = new Date();
+
+    setCurrentDate(date);
+    setSelectedDate(date);
+    setCalendarMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+    setAttendanceForm((previous) => ({ ...previous, date }));
+    setVisitMonth(date.slice(0, 7));
+    setVisitForm((previous) => ({ ...previous, date }));
+  }, []);
 
   const fetchEmployees = useCallback(async () => {
     setLoading(true);
@@ -366,31 +375,27 @@ const [calendarMonth, setCalendarMonth] = useState(() => {
     }
   };
 
-const monthStart = calendarMonth
-  ? new Date(
-      calendarMonth.getFullYear(),
-      calendarMonth.getMonth(),
-      1
-    )
-  : null;
+  const { monthStart, monthEnd } = useMemo(() => {
+    if (!calendarMonth) {
+      return { monthStart: null, monthEnd: null };
+    }
 
-  const lastDay = calendarMonth
-    ? new Date(
+    return {
+      monthStart: new Date(
+        calendarMonth.getFullYear(),
+        calendarMonth.getMonth(),
+        1
+      ),
+      monthEnd: new Date(
         calendarMonth.getFullYear(),
         calendarMonth.getMonth() + 1,
         0
-      ).getDate()
-    : 0;
-const monthEnd = calendarMonth
-  ? new Date(
-      calendarMonth.getFullYear(),
-      calendarMonth.getMonth() + 1,
-      0
-    )
-  : null;
+      ),
+    };
+  }, [calendarMonth]);
 
   const fetchAttendance = useCallback(async () => {
-    if (!attendanceEmployee) return;
+    if (!attendanceEmployee || !monthStart || !monthEnd) return;
 
     setAttendanceLoading(true);
     setAttendanceError("");
@@ -410,8 +415,8 @@ const monthEnd = calendarMonth
   }, [attendanceEmployee, monthStart, monthEnd]);
 
   useEffect(() => {
-    if (attendanceEmployee) fetchAttendance();
-  }, [attendanceEmployee, fetchAttendance]);
+    if (attendanceEmployee && calendarMonth) fetchAttendance();
+  }, [attendanceEmployee, calendarMonth, fetchAttendance]);
 
   const attendanceMap = useMemo(() => {
     const map: Record<string, Attendance> = {};
@@ -644,10 +649,12 @@ const monthEnd = calendarMonth
     }));
   };
 
-  const monthLabel = calendarMonth.toLocaleDateString("en-IN", {
-    month: "long",
-    year: "numeric",
-  });
+  const monthLabel = calendarMonth
+    ? calendarMonth.toLocaleDateString("en-IN", {
+        month: "long",
+        year: "numeric",
+      })
+    : "";
 
   // Joining Date is added to this list only in Add mode.
   // It cannot appear in the Edit Employee modal.
@@ -1066,7 +1073,7 @@ const monthEnd = calendarMonth
       )}
 
       {/* Attendance Calendar */}
-      {attendanceEmployee && (
+      {attendanceEmployee && calendarMonth && currentDate && (
         <div
           className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-2 sm:p-4"
           onMouseDown={(e) =>
@@ -1207,8 +1214,8 @@ const monthEnd = calendarMonth
 
                       const record = attendanceMap[dateString];
                       const isSelected = selectedDate === dateString;
-                      const isToday = today() === dateString;
-                      const future = dateString > today();
+                      const isToday = currentDate === dateString;
+                      const future = dateString > currentDate;
 
                       return (
                         <button
@@ -1410,7 +1417,7 @@ const monthEnd = calendarMonth
                     <button
                       type="submit"
                       disabled={
-                        attendanceSaving || selectedDate > today()
+                        attendanceSaving || !currentDate || selectedDate > currentDate
                       }
                       className="flex w-full items-center justify-center gap-2 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
                     >
@@ -1474,7 +1481,7 @@ const monthEnd = calendarMonth
                   <input
                     required
                     type="date"
-                    max={today()}
+                    max={currentDate}
                     value={visitForm.date}
                     onChange={(e) =>
                       setVisitForm({ ...visitForm, date: e.target.value })
