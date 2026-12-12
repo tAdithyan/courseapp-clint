@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -78,6 +77,10 @@ type StatItem = {
   valueStyle: string;
 };
 
+/**
+ * Call this only after mount or from an event handler.
+ * Do not call it in a state initializer or during render.
+ */
 const today = (): string => {
   const d = new Date();
 
@@ -108,7 +111,7 @@ const emptyForm = (): FinanceForm => ({
   type: "Expense",
   category: "Venue",
   amount: "",
-  date: today(),
+  date: "",
   paymentMethod: "Cash",
   notes: "",
 });
@@ -117,16 +120,29 @@ export default function EventFinancePage() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [records, setRecords] = useState<FinanceRecord[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [todayString, setTodayString] = useState("");
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<FinanceForm>(emptyForm());
+  const [form, setForm] = useState<FinanceForm>(emptyForm);
 
   const [search, setSearch] = useState("");
   const [eventFilter, setEventFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState("all");
 
+  // Initialize the current date only after the component mounts.
+  useEffect(() => {
+    const currentDate = today();
+
+    setTodayString(currentDate);
+    setForm((previous) => ({
+      ...previous,
+      date: previous.date || currentDate,
+    }));
+  }, []);
+
+  // Load events and finance records from localStorage.
   useEffect(() => {
     try {
       const savedEvents = localStorage.getItem(EVENTS_KEY);
@@ -154,6 +170,7 @@ export default function EventFinancePage() {
     setLoaded(true);
   }, []);
 
+  // Persist finance records after the initial localStorage load.
   useEffect(() => {
     if (loaded) {
       localStorage.setItem(FINANCE_KEY, JSON.stringify(records));
@@ -174,9 +191,9 @@ export default function EventFinancePage() {
   const net = returns - expenses;
   const roi = expenses ? (net / expenses) * 100 : 0;
 
+  // Uses the date state initialized in useEffect; no current-time read in render.
   const filteredRecords = useMemo(() => {
     const query = search.trim().toLowerCase();
-    const now = new Date();
 
     return [...records]
       .filter((record) => {
@@ -197,15 +214,15 @@ export default function EventFinancePage() {
         let matchesDate = true;
 
         if (dateFilter === "month") {
-          const d = new Date(`${record.date}T00:00:00`);
-
           matchesDate =
-            d.getMonth() === now.getMonth() &&
-            d.getFullYear() === now.getFullYear();
+            !!todayString &&
+            record.date.startsWith(todayString.slice(0, 7));
         }
 
         if (dateFilter === "year") {
-          matchesDate = record.date.startsWith(String(now.getFullYear()));
+          matchesDate =
+            !!todayString &&
+            record.date.startsWith(todayString.slice(0, 4));
         }
 
         return (
@@ -213,7 +230,15 @@ export default function EventFinancePage() {
         );
       })
       .sort((a, b) => b.date.localeCompare(a.date));
-  }, [records, search, eventFilter, typeFilter, dateFilter, events]);
+  }, [
+    records,
+    search,
+    eventFilter,
+    typeFilter,
+    dateFilter,
+    events,
+    todayString,
+  ]);
 
   const eventSummaries = useMemo(() => {
     return events
@@ -247,6 +272,7 @@ export default function EventFinancePage() {
     setForm({
       ...emptyForm(),
       eventId: events[0]?.id || "",
+      date: todayString || today(),
     });
 
     setModalOpen(true);
@@ -376,7 +402,6 @@ export default function EventFinancePage() {
   return (
     <main className="min-h-screen bg-[#F8FAFC] p-4 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-[1600px] space-y-7">
-
         {/* Header */}
         <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
@@ -478,11 +503,7 @@ export default function EventFinancePage() {
           ) : (
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {eventSummaries.map((event) => {
-                const max = Math.max(
-                  event.spent,
-                  event.received,
-                  1
-                );
+                const max = Math.max(event.spent, event.received, 1);
 
                 const bars = [
                   {
