@@ -50,7 +50,13 @@ type EventRow = {
   location?: string;
 };
 
-const monthRange = (date: Date) => {
+type MonthRange = {
+  from: string;
+  to: string;
+  label: string;
+};
+
+const monthRange = (date: Date): MonthRange => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const lastDay = new Date(year, date.getMonth() + 1, 0).getDate();
@@ -72,16 +78,16 @@ export default function EmployeeDashboardPage() {
   const [attendance, setAttendance] = useState<AttendanceRow[]>([]);
   const [balance, setBalance] = useState<BalanceRow[]>([]);
   const [events, setEvents] = useState<EventRow[]>([]);
+  const [range, setRange] = useState<MonthRange | null>(null);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState("");
-
-  const range = monthRange(new Date());
 
   const loadData = useCallback(async () => {
     const session = getEmployeeSession();
 
     if (!session) {
       router.replace("/login");
+      setLoading(false);
       return;
     }
 
@@ -89,14 +95,27 @@ export default function EmployeeDashboardPage() {
     setLoading(true);
     setPageError("");
 
+    // Read the current date only when the effect invokes this function,
+    // never during the component's prerender.
+    const now = new Date();
+    const currentRange = monthRange(now);
+    const currentYear = now.getFullYear();
+    const currentDay = todayString();
+
+    setRange(currentRange);
+
     try {
       const [attendanceReply, balanceReply, eventsReply] =
         await Promise.all([
           api.get(`/employees/${session._id}/attendance`, {
-            params: { from: range.from, to: range.to, _t: Date.now() },
+            params: {
+              from: currentRange.from,
+              to: currentRange.to,
+              _t: Date.now(),
+            },
           }),
           api.get(`/leaves/balance/${session._id}`, {
-            params: { year: new Date().getFullYear(), _t: Date.now() },
+            params: { year: currentYear, _t: Date.now() },
           }),
           api.get("/events", { params: { _t: Date.now() } }),
         ]);
@@ -108,10 +127,8 @@ export default function EmployeeDashboardPage() {
 
       setEvents(
         list
-          .filter((item) => (item.date || "").slice(0, 10) >= todayString())
-          .sort((a, b) =>
-            String(a.date).localeCompare(String(b.date))
-          )
+          .filter((item) => (item.date || "").slice(0, 10) >= currentDay)
+          .sort((a, b) => String(a.date).localeCompare(String(b.date)))
           .slice(0, 4)
       );
     } catch (error: any) {
@@ -121,7 +138,7 @@ export default function EmployeeDashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [range.from, range.to, router]);
+  }, [router]);
 
   useEffect(() => {
     loadData();
@@ -274,7 +291,7 @@ export default function EmployeeDashboardPage() {
           </div>
 
           <p className="mt-1 text-xs text-gray-500">
-            {range.label} · This year
+            {range?.label || "Current month"} · This year
           </p>
 
           {loading ? (
