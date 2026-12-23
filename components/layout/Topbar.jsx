@@ -603,7 +603,7 @@ export default function Topbar({
               </div>
 
               {/* MENU ITEMS */}
-              <div className="p-2">
+              {/* <div className="p-2">
                 {menuItems.map((item) => {
                   const Icon = item.icon;
 
@@ -630,7 +630,7 @@ export default function Topbar({
                     </Link>
                   );
                 })}
-              </div>
+              </div> */}
 
               {/* LOGOUT */}
               <div className="border-t border-gray-100 p-2">
