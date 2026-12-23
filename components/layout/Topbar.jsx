@@ -240,42 +240,42 @@ export default function Topbar({
   // PROFILE MENU ITEMS
   // ==========================================
 
-  const menuItems = [
-    {
-      label: "My Profile",
-      description: "View your profile information",
-      icon: User,
-      href: "/profile",
-    },
-    {
-      label: "Account Settings",
-      description: "Manage your account",
-      icon: Settings,
-      href: "/settings",
-    },
-    {
-      label: "Notifications",
-      description: "Manage notifications",
-      icon: Bell,
-      href: "/notifications",
-    },
-    ...(!isEmployee
-      ? [
-          {
-            label: "Roles & Permissions",
-            description: "Manage access permissions",
-            icon: ShieldCheck,
-            href: "/roles",
-          },
-        ]
-      : []),
-    {
-      label: "Help & Support",
-      description: "Get help and assistance",
-      icon: CircleHelp,
-      href: "/help",
-    },
-  ];
+  // const menuItems = [
+  //   {
+  //     label: "My Profile",
+  //     description: "View your profile information",
+  //     icon: User,
+  //     href: "/profile",
+  //   },
+  //   {
+  //     label: "Account Settings",
+  //     description: "Manage your account",
+  //     icon: Settings,
+  //     href: "/settings",
+  //   },
+  //   {
+  //     label: "Notifications",
+  //     description: "Manage notifications",
+  //     icon: Bell,
+  //     href: "/notifications",
+  //   },
+  //   ...(!isEmployee
+  //     ? [
+  //         {
+  //           label: "Roles & Permissions",
+  //           description: "Manage access permissions",
+  //           icon: ShieldCheck,
+  //           href: "/roles",
+  //         },
+  //       ]
+  //     : []),
+  //   {
+  //     label: "Help & Support",
+  //     description: "Get help and assistance",
+  //     icon: CircleHelp,
+  //     href: "/help",
+  //   },
+  // ];
 
   // ==========================================
   // LOGOUT
