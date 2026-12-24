@@ -35,6 +35,7 @@ import {
 ========================================================= */
 
 type StudentStatus = "Active" | "Completed" | "Inactive";
+type StudentType = "COMPANY" | "SCHOOL";
 
 interface Student {
   _id: string;
@@ -45,6 +46,8 @@ interface Student {
   guardianName: string;
   guardianPhone: string;
   schoolName: string;
+  studentType?: StudentType;
+  schoolId?: string | null;
   courseName: string;
   admissionDate: string;
   enrolledCourses: string[];
@@ -536,6 +539,7 @@ export default function StudentsPage() {
 
   const [students, setStudents] = useState<Student[]>([]);
   const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState<"ALL" | StudentType>("ALL");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -660,11 +664,19 @@ export default function StudentsPage() {
   const filteredStudents = useMemo(() => {
     const query = search.toLowerCase().trim();
 
-    if (!query) {
-      return students;
-    }
-
     return students.filter((student) => {
+      const resolvedType: StudentType =
+        student.studentType ||
+        (student.schoolId || student.schoolName?.trim() ? "SCHOOL" : "COMPANY");
+
+      if (typeFilter !== "ALL" && resolvedType !== typeFilter) {
+        return false;
+      }
+
+      if (!query) {
+        return true;
+      }
+
       return (
         student.name?.toLowerCase().includes(query) ||
         student.studentCode?.toLowerCase().includes(query) ||
@@ -674,7 +686,7 @@ export default function StudentsPage() {
         student.courseName?.toLowerCase().includes(query)
       );
     });
-  }, [students, search]);
+  }, [students, search, typeFilter]);
 
   /* =======================================================
      COURSE ASSIGNMENT CHECK
@@ -1384,10 +1396,10 @@ export default function StudentsPage() {
           </div>
         )}
 
-        {/* SEARCH */}
+        {/* SEARCH + TYPE FILTER */}
 
-        <div className="mb-5 rounded-xl border border-gray-200 bg-white p-4">
-          <div className="relative max-w-md">
+        <div className="mb-5 flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative max-w-md flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
 
             <input
@@ -1397,6 +1409,29 @@ export default function StudentsPage() {
               placeholder="Search students..."
               className="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-9 pr-4 text-sm outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
             />
+          </div>
+
+          <div className="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-1">
+            {(
+              [
+                { value: "ALL", label: "All" },
+                { value: "COMPANY", label: "Company" },
+                { value: "SCHOOL", label: "School" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setTypeFilter(opt.value)}
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                  typeFilter === opt.value
+                    ? "bg-violet-600 text-white shadow-sm"
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -1455,9 +1490,28 @@ export default function StudentsPage() {
                                 {student.name}
                               </p>
 
-                              <p className="mt-0.5 text-xs text-gray-500">
-                                {student.studentCode}
-                              </p>
+                              <div className="mt-0.5 flex items-center gap-1.5">
+                                <span className="text-xs text-gray-500">
+                                  {student.studentCode}
+                                </span>
+                                <span
+                                  className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                    (student.studentType ||
+                                      (student.schoolId || student.schoolName?.trim()
+                                        ? "SCHOOL"
+                                        : "COMPANY")) === "SCHOOL"
+                                      ? "bg-amber-50 text-amber-700"
+                                      : "bg-violet-50 text-violet-700"
+                                  }`}
+                                >
+                                  {(student.studentType ||
+                                    (student.schoolId || student.schoolName?.trim()
+                                      ? "SCHOOL"
+                                      : "COMPANY")) === "SCHOOL"
+                                    ? "School"
+                                    : "Company"}
+                                </span>
+                              </div>
                             </div>
                           </div>
                         </td>

@@ -18,6 +18,7 @@ import {
   CalendarCheck,
   Loader2,
   RefreshCw,
+  UserRound,
 } from "lucide-react";
 
 // ==========================================
@@ -34,6 +35,14 @@ const categories = [
 
 type EventCategory = (typeof categories)[number];
 
+interface EventAgent {
+  _id: string;
+  name: string;
+  employeeCode?: string;
+  role?: string;
+  designation?: string;
+}
+
 interface EventItem {
   id: string;
   title: string;
@@ -42,6 +51,8 @@ interface EventItem {
   category: EventCategory;
   location: string;
   description: string;
+  assignedTo: string;
+  assignedAgentName: string;
 }
 
 interface EventFormData {
@@ -52,6 +63,7 @@ interface EventFormData {
   category: EventCategory;
   location: string;
   description: string;
+  assignedTo: string;
 }
 
 interface ApiEvent {
@@ -63,6 +75,7 @@ interface ApiEvent {
   category?: EventCategory;
   location?: string;
   description?: string;
+  assignedTo?: string | EventAgent | null;
 }
 
 interface EventsResponse {
@@ -116,6 +129,7 @@ const emptyEvent: EventFormData = {
   category: "Meeting",
   location: "",
   description: "",
+  assignedTo: "",
 };
 
 // ==========================================
@@ -221,6 +235,11 @@ function createEmptyEvent(date: string): EventFormData {
 // ==========================================
 
 function normalizeEvent(event: ApiEvent): EventItem {
+  const assignedObj =
+    event.assignedTo && typeof event.assignedTo === "object"
+      ? event.assignedTo
+      : null;
+
   return {
     id: event._id || event.id || "",
     title: event.title || "",
@@ -229,6 +248,10 @@ function normalizeEvent(event: ApiEvent): EventItem {
     category: event.category || "Other",
     location: event.location || "",
     description: event.description || "",
+    assignedTo: assignedObj?._id || (typeof event.assignedTo === "string" ? event.assignedTo : ""),
+    assignedAgentName: assignedObj
+      ? `${assignedObj.name}${assignedObj.employeeCode ? ` (${assignedObj.employeeCode})` : ""}`
+      : "",
   };
 }
 
@@ -254,6 +277,7 @@ export default function EventsPage() {
   const [today, setToday] = useState("");
 
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [agents, setAgents] = useState<EventAgent[]>([]);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -307,6 +331,17 @@ export default function EventsPage() {
 
   useEffect(() => {
     void fetchEvents();
+    api
+      .get<EventAgent[] | { employees?: EventAgent[] }>("/employees")
+      .then((res) => {
+        const list = Array.isArray(res.data)
+          ? res.data
+          : res.data?.employees || [];
+        setAgents(list);
+      })
+      .catch(() => {
+        setAgents([]);
+      });
   }, [fetchEvents]);
 
   // ==========================================
@@ -460,6 +495,7 @@ export default function EventsPage() {
       category: formData.category,
       location: formData.location.trim(),
       description: formData.description.trim(),
+      assignedTo: formData.assignedTo || null,
     };
 
     try {
@@ -1219,6 +1255,41 @@ export default function EventsPage() {
                   </div>
                 </div>
 
+                {/* ASSIGN TO AGENT */}
+                <div>
+                  <label className="mb-2 block text-xs font-semibold text-slate-600">
+                    Assign to Agent
+                  </label>
+
+                  <div className="relative">
+                    <UserRound
+                      size={16}
+                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                    />
+
+                    <select
+                      disabled={isReadOnly}
+                      value={formData.assignedTo}
+                      onChange={(e) =>
+                        updateField("assignedTo", e.target.value)
+                      }
+                      className={`w-full rounded-xl border border-[#E2E8F0] py-2.5 pl-10 pr-4 text-sm text-slate-700 outline-none transition ${
+                        isReadOnly
+                          ? "cursor-default bg-slate-100"
+                          : "bg-[#FAFBFC] focus:border-[#0F766E] focus:bg-white focus:ring-2 focus:ring-[#0F766E]/10"
+                      }`}
+                    >
+                      <option value="">Unassigned (All)</option>
+                      {agents.map((agent) => (
+                        <option key={agent._id} value={agent._id}>
+                          {agent.name}
+                          {agent.employeeCode ? ` (${agent.employeeCode})` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
                 {/* DESCRIPTION */}
                 <div>
                   <label className="mb-2 block text-xs font-semibold text-slate-600">
@@ -1280,6 +1351,12 @@ export default function EventsPage() {
                     <div className="flex items-center gap-2">
                       <MapPin size={13} />
                       {formData.location || "Address not added"}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <UserRound size={13} />
+                      {agents.find((a) => a._id === formData.assignedTo)?.name ||
+                        "Unassigned"}
                     </div>
                   </div>
 

@@ -80,6 +80,7 @@ const menuGroups = [
     title: "BUSINESS MANAGEMENT",
     items: [
       { label: "Employees", icon: Users, path: "/employees" },
+      { label: "Attendance", icon: ClipboardCheck, path: "/attendance" },
       { label: "Students", icon: GraduationCap, path: "/students" },
       { label: "Schools", icon: School, path: "/schools" },
       { label: "Courses", icon: BookOpen, path: "/courses" },

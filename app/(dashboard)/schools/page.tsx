@@ -22,11 +22,15 @@ import {
   Loader2,
   RefreshCw,
   IndianRupee,
+  ChevronLeft,
   ChevronRight,
   CheckCircle2,
   Circle,
   ListChecks,
   Download,
+  CalendarCheck,
+  Clock3,
+  XCircle,
 } from "lucide-react";
 
 // =====================================================
@@ -282,6 +286,7 @@ export default function SchoolsPage() {
 
   const [classModal, setClassModal] = useState(false);
   const [editingClass, setEditingClass] = useState<SchoolClass | null>(null);
+  const [studentsClass, setStudentsClass] = useState<SchoolClass | null>(null);
 
 
   const [schoolForm, setSchoolForm] = useState({
@@ -507,13 +512,6 @@ export default function SchoolsPage() {
 
     if (!selectedSchool) return;
 
-    const courseFee = Number(classForm.coursefee);
-
-    if (!Number.isFinite(courseFee) || courseFee < 0) {
-      setError("Please enter a valid course fee.");
-      return;
-    }
-
     try {
       setSaving(true);
       setError("");
@@ -522,7 +520,7 @@ export default function SchoolsPage() {
         ...classForm,
         studentCount: Number(classForm.studentCount),
         courseId: classForm.courseId || null,
-        coursefee: courseFee,
+        coursefee: Number(classForm.coursefee) || 0,
       };
 
       if (editingClass) {
@@ -1352,7 +1350,6 @@ const addInstallment = async (e: React.FormEvent) => {
                     <tr>
                       <th className="px-5 py-4">Class</th>
                       <th className="px-5 py-4">Course</th>
-                      <th className="px-5 py-4">Course Fee</th>
                       <th className="px-5 py-4">Students</th>
                       <th className="px-5 py-4">Start Date</th>
                       <th className="px-5 py-4">Status</th>
@@ -1390,14 +1387,16 @@ const addInstallment = async (e: React.FormEvent) => {
                             )}
                           </td>
 
-                          {/* COURSE FEE */}
                           <td className="px-5 py-4">
-                            <span className="font-semibold text-gray-900">
-                              {currency(item.coursefee ?? 0)}
-                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setStudentsClass(item)}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-semibold text-gray-800 hover:bg-gray-100"
+                            >
+                              <Users size={13} />
+                              {item.studentCount} Students
+                            </button>
                           </td>
-
-                          <td className="px-5 py-4">{item.studentCount}</td>
 
                           <td className="px-5 py-4">
                             {formatDate(item.startDate)}
@@ -1409,6 +1408,13 @@ const addInstallment = async (e: React.FormEvent) => {
 
                           <td className="px-5 py-4">
                             <div className="flex justify-end gap-2">
+                              <IconButton
+                                title="Manage class students"
+                                onClick={() => setStudentsClass(item)}
+                              >
+                                <Users size={16} />
+                              </IconButton>
+
                               <IconButton
                                 title="View class fees and installments"
                                 onClick={() => openClassFees(item)}
@@ -1886,39 +1892,6 @@ const addInstallment = async (e: React.FormEvent) => {
               )}
             </div>
 
-            {/* COURSE FEE */}
-
-            <div>
-              <label className={labelClass}>Course Fee (₹) *</label>
-
-              <div className="relative">
-                <IndianRupee
-                  size={17}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                />
-
-                <input
-                  required
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={classForm.coursefee}
-                  onChange={(e) =>
-                    setClassForm({
-                      ...classForm,
-                      coursefee: e.target.value,
-                    })
-                  }
-                  className={`${inputClass} pl-9`}
-                  placeholder="Enter course fee"
-                />
-              </div>
-
-              <p className="mt-1 text-xs text-gray-500">
-                Enter the total course fee for this class.
-              </p>
-            </div>
-
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className={labelClass}>Start Date</label>
@@ -2222,8 +2195,1586 @@ const addInstallment = async (e: React.FormEvent) => {
         </Modal>
       )}
 
+      {studentsClass && selectedSchool && (
+        <ClassStudentsModal
+          school={selectedSchool}
+          schoolClass={studentsClass}
+          onClose={() => setStudentsClass(null)}
+          onChanged={() => {
+            void loadSchools();
+          }}
+        />
+      )}
 
     </div>
+  );
+}
+
+// =====================================================
+// CLASS STUDENTS MODAL (ADD / EDIT / REMOVE / DELETE)
+// =====================================================
+
+type ClassStudent = {
+  _id: string;
+  studentCode: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  guardianName?: string;
+  guardianPhone?: string;
+  schoolName?: string;
+  courseName?: string;
+  courseFee?: number;
+  admissionDate?: string;
+  status: "Active" | "Completed" | "Inactive";
+  address?: string;
+};
+
+type ClassStudentForm = {
+  studentCode: string;
+  name: string;
+  email: string;
+  phone: string;
+  guardianName: string;
+  guardianPhone: string;
+  courseFee: string;
+  admissionDate: string;
+  status: "Active" | "Completed" | "Inactive";
+  address: string;
+};
+
+const emptyClassStudentForm: ClassStudentForm = {
+  studentCode: "",
+  name: "",
+  email: "",
+  phone: "",
+  guardianName: "",
+  guardianPhone: "",
+  courseFee: "0",
+  admissionDate: "",
+  status: "Active",
+  address: "",
+};
+
+type StudentInstallmentItem = {
+  _id: string;
+  installmentNumber: number;
+  amount: number;
+  paidAmount: number;
+  dueDate: string;
+  paidDate?: string | null;
+  paymentMethod?: string | null;
+  transactionId?: string;
+  notes?: string;
+  status: string;
+};
+
+type StudentInstallmentSummary = {
+  courseFee: number;
+  totalPaid: number;
+  pendingAmount: number;
+  totalInstallments: number;
+  paymentProgress: number;
+};
+
+function ClassStudentsModal({
+  school,
+  schoolClass,
+  onClose,
+  onChanged,
+}: {
+  school: School;
+  schoolClass: SchoolClass;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const [students, setStudents] = useState<ClassStudent[]>([]);
+  const [allStudents, setAllStudents] = useState<ClassStudent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
+  const [error, setError] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
+  const [mode, setMode] = useState<"create" | "existing">("create");
+  const [selectedExistingId, setSelectedExistingId] = useState("");
+  const [editingStudent, setEditingStudent] = useState<ClassStudent | null>(null);
+  const [form, setForm] = useState<ClassStudentForm>(emptyClassStudentForm);
+
+  // Per-student installments state
+  const [installmentStudent, setInstallmentStudent] = useState<ClassStudent | null>(null);
+  const [installments, setInstallments] = useState<StudentInstallmentItem[]>([]);
+  const [summary, setSummary] = useState<StudentInstallmentSummary>({
+    courseFee: 0,
+    totalPaid: 0,
+    pendingAmount: 0,
+    totalInstallments: 0,
+    paymentProgress: 0,
+  });
+  const [loadingInstallments, setLoadingInstallments] = useState(false);
+  const [feeInput, setFeeInput] = useState("0");
+  const [savingFee, setSavingFee] = useState(false);
+  const [addingPayment, setAddingPayment] = useState(false);
+  const [paymentForm, setPaymentForm] = useState({
+    amount: "",
+    paymentDate: new Date().toISOString().split("T")[0],
+    paymentMethod: "UPI",
+    transactionId: "",
+    notes: "",
+  });
+
+  // Class & per-student attendance state
+  type SchoolAttendanceStatus = "PRESENT" | "LATE" | "ABSENT";
+  const [classAttendanceOpen, setClassAttendanceOpen] = useState(false);
+  const [attendanceDate, setAttendanceDate] = useState(
+    () => new Date().toISOString().split("T")[0]
+  );
+  const [classRecords, setClassRecords] = useState<
+    Record<string, SchoolAttendanceStatus>
+  >({});
+  const [loadingClassAtt, setLoadingClassAtt] = useState(false);
+  const [savingClassAtt, setSavingClassAtt] = useState(false);
+  const [attSavedMsg, setAttSavedMsg] = useState("");
+
+  const [attendanceStudent, setAttendanceStudent] = useState<ClassStudent | null>(
+    null
+  );
+  const [studentAttHistory, setStudentAttHistory] = useState<
+    { _id: string; date: string; status: SchoolAttendanceStatus }[]
+  >([]);
+  const [loadingStudentAtt, setLoadingStudentAtt] = useState(false);
+  const [studentMarkDate, setStudentMarkDate] = useState(
+    () => new Date().toISOString().split("T")[0]
+  );
+  const [studentCalMonth, setStudentCalMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [savingStudentAtt, setSavingStudentAtt] = useState(false);
+
+  const studentAttByDate = useMemo(() => {
+    const map: Record<string, SchoolAttendanceStatus> = {};
+    studentAttHistory.forEach((rec) => {
+      const iso = String(rec.date).substring(0, 10);
+      if (iso) map[iso] = rec.status;
+    });
+    return map;
+  }, [studentAttHistory]);
+
+  const studentCalCells = useMemo(() => {
+    const year = studentCalMonth.getFullYear();
+    const monthIndex = studentCalMonth.getMonth();
+    const offset = (new Date(year, monthIndex, 1).getDay() + 6) % 7;
+    const total = new Date(year, monthIndex + 1, 0).getDate();
+    const cells: (string | null)[] = Array(offset).fill(null);
+    for (let day = 1; day <= total; day += 1) {
+      cells.push(
+        `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`
+      );
+    }
+    return cells;
+  }, [studentCalMonth]);
+
+  const effectiveCourseId = getCourseId(schoolClass.courseId) || schoolClass._id;
+
+  const loadClassAttendanceForDate = useCallback(
+    async (dateStr: string) => {
+      try {
+        setLoadingClassAtt(true);
+        setAttSavedMsg("");
+        setError("");
+        const res = await api.get<{
+          attendance?: {
+            studentId: string | { _id: string };
+            status: SchoolAttendanceStatus;
+          }[];
+          records?: {
+            studentId: string | { _id: string };
+            status: SchoolAttendanceStatus;
+          }[];
+        }>(`/attendance/courses/${effectiveCourseId}`, {
+          params: { date: dateStr },
+        });
+        const list = res.data?.attendance || res.data?.records || [];
+        const map: Record<string, SchoolAttendanceStatus> = {};
+        list.forEach((rec) => {
+          const sid =
+            typeof rec.studentId === "object"
+              ? rec.studentId?._id
+              : rec.studentId;
+          if (sid && rec.status) {
+            map[String(sid)] = rec.status;
+          }
+        });
+        setClassRecords(map);
+      } catch {
+        setClassRecords({});
+      } finally {
+        setLoadingClassAtt(false);
+      }
+    },
+    [effectiveCourseId]
+  );
+
+  const openClassAttendance = () => {
+    setClassAttendanceOpen(true);
+    void loadClassAttendanceForDate(attendanceDate);
+  };
+
+  const handleSaveClassAttendance = async () => {
+    const marked = students
+      .filter((s) => classRecords[s._id])
+      .map((s) => ({
+        studentId: s._id,
+        status: classRecords[s._id],
+      }));
+
+    if (marked.length === 0) {
+      setError("Mark at least one student before saving.");
+      return;
+    }
+
+    try {
+      setSavingClassAtt(true);
+      setError("");
+      await api.post(`/attendance/courses/${effectiveCourseId}`, {
+        date: attendanceDate,
+        records: marked,
+      });
+      setAttSavedMsg("Attendance saved successfully.");
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } }; message?: string })
+          ?.response?.data?.message ||
+        (err as { message?: string })?.message ||
+        "Unable to save attendance";
+      setError(msg);
+    } finally {
+      setSavingClassAtt(false);
+    }
+  };
+
+  const loadStudentAttendanceHistory = useCallback(
+    async (student: ClassStudent) => {
+      try {
+        setLoadingStudentAtt(true);
+        setError("");
+        const res = await api.get<
+          { _id: string; date: string; status: SchoolAttendanceStatus }[]
+        >(`/attendance/student/${student._id}/course/${effectiveCourseId}`);
+        const list = Array.isArray(res.data) ? res.data : [];
+        list.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        setStudentAttHistory(list);
+      } catch (err: unknown) {
+        const msg =
+          (err as { response?: { data?: { message?: string } }; message?: string })
+            ?.response?.data?.message ||
+          (err as { message?: string })?.message ||
+          "Unable to load student attendance";
+        setError(msg);
+      } finally {
+        setLoadingStudentAtt(false);
+      }
+    },
+    [effectiveCourseId]
+  );
+
+  const openStudentAttendance = (student: ClassStudent) => {
+    setAttendanceStudent(student);
+    setAttSavedMsg("");
+    void loadStudentAttendanceHistory(student);
+  };
+
+  const handleMarkSingleStudent = async (status: SchoolAttendanceStatus) => {
+    if (!attendanceStudent) return;
+    try {
+      setSavingStudentAtt(true);
+      setError("");
+      setAttSavedMsg("");
+      await api.post(`/attendance/courses/${effectiveCourseId}`, {
+        date: studentMarkDate,
+        records: [{ studentId: attendanceStudent._id, status }],
+      });
+      setAttSavedMsg(`Marked ${status.toLowerCase()} for ${formatDate(studentMarkDate)}.`);
+      await loadStudentAttendanceHistory(attendanceStudent);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } }; message?: string })
+          ?.response?.data?.message ||
+        (err as { message?: string })?.message ||
+        "Unable to mark attendance";
+      setError(msg);
+    } finally {
+      setSavingStudentAtt(false);
+    }
+  };
+
+  const loadStudentInstallments = useCallback(
+    async (student: ClassStudent) => {
+      try {
+        setLoadingInstallments(true);
+        setError("");
+        const res = await api.get<{
+          summary?: StudentInstallmentSummary;
+          installments?: StudentInstallmentItem[];
+        }>(`/installments/${student._id}/courses/${effectiveCourseId}/payments`);
+        const loadedSummary = res.data?.summary || {
+          courseFee: Number(student.courseFee || 0),
+          totalPaid: 0,
+          pendingAmount: Number(student.courseFee || 0),
+          totalInstallments: 0,
+          paymentProgress: 0,
+        };
+        setSummary(loadedSummary);
+        setFeeInput(String(loadedSummary.courseFee ?? student.courseFee ?? 0));
+        setInstallments(res.data?.installments || []);
+      } catch (err: unknown) {
+        const msg =
+          (err as { response?: { data?: { message?: string } }; message?: string })
+            ?.response?.data?.message ||
+          (err as { message?: string })?.message ||
+          "Failed to load installments";
+        setError(msg);
+      } finally {
+        setLoadingInstallments(false);
+      }
+    },
+    [effectiveCourseId]
+  );
+
+  const openStudentInstallments = (student: ClassStudent) => {
+    setInstallmentStudent(student);
+    setFeeInput(String(student.courseFee ?? 0));
+    setPaymentForm({
+      amount: "",
+      paymentDate: new Date().toISOString().split("T")[0],
+      paymentMethod: "UPI",
+      transactionId: "",
+      notes: "",
+    });
+    void loadStudentInstallments(student);
+  };
+
+  const handleSaveStudentFee = async () => {
+    if (!installmentStudent) return;
+    const fee = Number(feeInput);
+    if (!Number.isFinite(fee) || fee < 0) {
+      setError("Please enter a valid course fee.");
+      return;
+    }
+
+    try {
+      setSavingFee(true);
+      setError("");
+      await api.put(
+        `/schools/${school._id}/classes/${schoolClass._id}/students/${installmentStudent._id}`,
+        { courseFee: fee }
+      );
+      const updated = { ...installmentStudent, courseFee: fee };
+      setInstallmentStudent(updated);
+      setStudents((prev) =>
+        prev.map((s) => (s._id === updated._id ? { ...s, courseFee: fee } : s))
+      );
+      await loadStudentInstallments(updated);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } }; message?: string })
+          ?.response?.data?.message ||
+        (err as { message?: string })?.message ||
+        "Unable to update course fee";
+      setError(msg);
+    } finally {
+      setSavingFee(false);
+    }
+  };
+
+  const handleAddStudentPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!installmentStudent) return;
+    const amt = Number(paymentForm.amount);
+    if (!amt || amt <= 0) {
+      setError("Please enter a valid payment amount.");
+      return;
+    }
+    if (summary.courseFee > 0 && amt > summary.pendingAmount) {
+      setError("Payment cannot exceed pending amount.");
+      return;
+    }
+
+    try {
+      setAddingPayment(true);
+      setError("");
+      await api.post(
+        `/installments/${installmentStudent._id}/courses/${effectiveCourseId}/installments`,
+        {
+          installmentNumber: summary.totalInstallments + 1,
+          amount: amt,
+          dueDate: paymentForm.paymentDate,
+          paymentDate: paymentForm.paymentDate,
+          paymentMethod: paymentForm.paymentMethod,
+          transactionId: paymentForm.transactionId.trim(),
+          notes: paymentForm.notes.trim(),
+        }
+      );
+      setPaymentForm({
+        amount: "",
+        paymentDate: new Date().toISOString().split("T")[0],
+        paymentMethod: "UPI",
+        transactionId: "",
+        notes: "",
+      });
+      await loadStudentInstallments(installmentStudent);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } }; message?: string })
+          ?.response?.data?.message ||
+        (err as { message?: string })?.message ||
+        "Unable to add payment";
+      setError(msg);
+    } finally {
+      setAddingPayment(false);
+    }
+  };
+
+  const loadClassStudents = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+      const res = await api.get<{ students?: ClassStudent[] }>(
+        `/schools/${school._id}/classes/${schoolClass._id}/students`
+      );
+      setStudents(res.data?.students || []);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } }; message?: string })
+          ?.response?.data?.message ||
+        (err as { message?: string })?.message ||
+        "Failed to load class students";
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
+  }, [school._id, schoolClass._id]);
+
+  useEffect(() => {
+    void loadClassStudents();
+  }, [loadClassStudents]);
+
+  const openCreateForm = async () => {
+    setEditingStudent(null);
+    setMode("create");
+    setSelectedExistingId("");
+    setForm(emptyClassStudentForm);
+    setFormOpen(true);
+
+    if (allStudents.length === 0) {
+      try {
+        const res = await api.get<ClassStudent[] | { students?: ClassStudent[] }>(
+          "/students"
+        );
+        const list = Array.isArray(res.data)
+          ? res.data
+          : res.data?.students || [];
+        setAllStudents(list);
+      } catch {
+        // optional existing-student list
+      }
+    }
+  };
+
+  const openEditForm = (student: ClassStudent) => {
+    setEditingStudent(student);
+    setMode("create");
+    setForm({
+      studentCode: student.studentCode || "",
+      name: student.name || "",
+      email: student.email || "",
+      phone: student.phone || "",
+      guardianName: student.guardianName || "",
+      guardianPhone: student.guardianPhone || "",
+      courseFee: String(student.courseFee ?? 0),
+      admissionDate: student.admissionDate
+        ? student.admissionDate.substring(0, 10)
+        : "",
+      status: student.status || "Active",
+      address: student.address || "",
+    });
+    setFormOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+
+    try {
+      setSaving(true);
+      if (editingStudent) {
+        await api.put(
+          `/schools/${school._id}/classes/${schoolClass._id}/students/${editingStudent._id}`,
+          { ...form, courseFee: Number(form.courseFee) || 0 }
+        );
+      } else if (mode === "existing") {
+        if (!selectedExistingId) {
+          setError("Please select a student to enroll.");
+          setSaving(false);
+          return;
+        }
+        await api.post(
+          `/schools/${school._id}/classes/${schoolClass._id}/students`,
+          { studentId: selectedExistingId }
+        );
+      } else {
+        if (!form.name.trim()) {
+          setError("Student name is required.");
+          setSaving(false);
+          return;
+        }
+        await api.post(
+          `/schools/${school._id}/classes/${schoolClass._id}/students`,
+          { ...form, courseFee: Number(form.courseFee) || 0 }
+        );
+      }
+
+      setFormOpen(false);
+      setEditingStudent(null);
+      await loadClassStudents();
+      onChanged();
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } }; message?: string })
+          ?.response?.data?.message ||
+        (err as { message?: string })?.message ||
+        "Unable to save student";
+      setError(msg);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRemove = async (student: ClassStudent, deleteForever: boolean) => {
+    const confirmed = window.confirm(
+      deleteForever
+        ? `Permanently delete ${student.name}?`
+        : `Remove ${student.name} from ${schoolClass.className}?`
+    );
+    if (!confirmed) return;
+
+    try {
+      setError("");
+      await api.delete(
+        `/schools/${school._id}/classes/${schoolClass._id}/students/${student._id}${
+          deleteForever ? "?deleteStudent=true" : ""
+        }`
+      );
+      await loadClassStudents();
+      onChanged();
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } }; message?: string })
+          ?.response?.data?.message ||
+        (err as { message?: string })?.message ||
+        "Unable to remove student";
+      setError(msg);
+    }
+  };
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return students;
+    return students.filter(
+      (s) =>
+        s.name?.toLowerCase().includes(q) ||
+        s.studentCode?.toLowerCase().includes(q) ||
+        s.phone?.toLowerCase().includes(q)
+    );
+  }, [students, search]);
+
+  const enrolledIds = new Set(students.map((s) => s._id));
+  const availableExisting = allStudents.filter((s) => !enrolledIds.has(s._id));
+
+  return (
+    <Modal
+      title={`${schoolClass.className}${
+        schoolClass.section ? ` (${schoolClass.section})` : ""
+      } — Students (${students.length})`}
+      onClose={onClose}
+    >
+      <div className="space-y-4">
+        {error && (
+          <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
+        {attendanceStudent ? (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div>
+                <p className="font-semibold text-gray-900">
+                  {attendanceStudent.name}
+                </p>
+                <p className="text-xs text-gray-500">
+                  {attendanceStudent.studentCode} · Attendance
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setAttendanceStudent(null);
+                  setAttSavedMsg("");
+                }}
+                className="rounded-xl border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+              >
+                Back to Students
+              </button>
+            </div>
+
+            {attSavedMsg && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-700">
+                {attSavedMsg}
+              </div>
+            )}
+
+            {/* Summary */}
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                <p className="text-xs text-emerald-700">Present</p>
+                <p className="mt-1 text-base font-bold text-emerald-700">
+                  {studentAttHistory.filter((r) => r.status === "PRESENT").length}
+                </p>
+              </div>
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+                <p className="text-xs text-amber-700">Late</p>
+                <p className="mt-1 text-base font-bold text-amber-700">
+                  {studentAttHistory.filter((r) => r.status === "LATE").length}
+                </p>
+              </div>
+              <div className="rounded-xl border border-red-200 bg-red-50 p-3">
+                <p className="text-xs text-red-700">Absent</p>
+                <p className="mt-1 text-base font-bold text-red-700">
+                  {studentAttHistory.filter((r) => r.status === "ABSENT").length}
+                </p>
+              </div>
+            </div>
+
+            {/* Calendar View */}
+            <div className="rounded-xl border border-gray-200 bg-white p-3">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    aria-label="Previous month"
+                    onClick={() =>
+                      setStudentCalMonth(
+                        new Date(
+                          studentCalMonth.getFullYear(),
+                          studentCalMonth.getMonth() - 1,
+                          1
+                        )
+                      )
+                    }
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50"
+                  >
+                    <ChevronLeft size={15} />
+                  </button>
+                  <span className="min-w-32 text-center text-sm font-semibold text-gray-900">
+                    {studentCalMonth.toLocaleDateString("en-IN", {
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Next month"
+                    onClick={() =>
+                      setStudentCalMonth(
+                        new Date(
+                          studentCalMonth.getFullYear(),
+                          studentCalMonth.getMonth() + 1,
+                          1
+                        )
+                      )
+                    }
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50"
+                  >
+                    <ChevronRight size={15} />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const now = new Date();
+                    setStudentCalMonth(
+                      new Date(now.getFullYear(), now.getMonth(), 1)
+                    );
+                    setStudentMarkDate(now.toISOString().split("T")[0]);
+                  }}
+                  className="rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                  Today
+                </button>
+              </div>
+
+              <div className="mb-1.5 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-gray-500">
+                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+                  <div key={d}>{d}</div>
+                ))}
+              </div>
+
+              {loadingStudentAtt ? (
+                <div className="flex items-center justify-center py-8 text-sm text-gray-500">
+                  <Loader2 size={16} className="mr-2 animate-spin" />
+                  Loading calendar...
+                </div>
+              ) : (
+                <div className="grid grid-cols-7 gap-1">
+                  {studentCalCells.map((iso, idx) => {
+                    if (!iso) return <div key={`blank-${idx}`} />;
+                    const st = studentAttByDate[iso];
+                    const isSelected = iso === studentMarkDate;
+                    const dayNum = Number(iso.slice(8));
+                    const tone =
+                      st === "PRESENT"
+                        ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                        : st === "LATE"
+                          ? "bg-amber-100 text-amber-800 border-amber-200"
+                          : st === "ABSENT"
+                            ? "bg-red-100 text-red-800 border-red-200"
+                            : "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100";
+
+                    return (
+                      <button
+                        key={iso}
+                        type="button"
+                        onClick={() => setStudentMarkDate(iso)}
+                        className={`flex h-11 flex-col items-center justify-between rounded-lg border p-1 text-xs transition ${tone} ${
+                          isSelected ? "ring-2 ring-gray-900" : ""
+                        }`}
+                      >
+                        <span className="font-semibold leading-none">
+                          {dayNum}
+                        </span>
+                        <span className="text-[10px] font-bold leading-none">
+                          {st === "PRESENT"
+                            ? "P"
+                            : st === "LATE"
+                              ? "L"
+                              : st === "ABSENT"
+                                ? "A"
+                                : ""}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Quick Mark */}
+            <div className="space-y-2.5 rounded-xl border border-gray-200 bg-gray-50 p-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <label className="text-xs font-semibold text-gray-600">
+                  Mark Attendance Date
+                </label>
+                <input
+                  type="date"
+                  value={studentMarkDate}
+                  onChange={(e) => setStudentMarkDate(e.target.value)}
+                  className="rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-sm outline-none focus:border-gray-900"
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    {
+                      value: "PRESENT" as const,
+                      label: "Present",
+                      icon: <CheckCircle2 size={14} />,
+                      cls: "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
+                    },
+                    {
+                      value: "LATE" as const,
+                      label: "Late",
+                      icon: <Clock3 size={14} />,
+                      cls: "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100",
+                    },
+                    {
+                      value: "ABSENT" as const,
+                      label: "Absent",
+                      icon: <XCircle size={14} />,
+                      cls: "border-red-200 bg-red-50 text-red-700 hover:bg-red-100",
+                    },
+                  ]
+                ).map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    disabled={savingStudentAtt}
+                    onClick={() => handleMarkSingleStudent(opt.value)}
+                    className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition disabled:opacity-60 ${opt.cls}`}
+                  >
+                    {opt.icon}
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* History */}
+            <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
+              {loadingStudentAtt ? (
+                <div className="flex items-center justify-center py-6 text-sm text-gray-500">
+                  <Loader2 size={16} className="mr-2 animate-spin" />
+                  Loading attendance...
+                </div>
+              ) : studentAttHistory.length === 0 ? (
+                <p className="py-6 text-center text-xs text-gray-500">
+                  No attendance records yet for this student.
+                </p>
+              ) : (
+                studentAttHistory.map((rec) => (
+                  <div
+                    key={rec._id}
+                    className="flex items-center justify-between rounded-xl border border-gray-200 px-3 py-2 text-sm"
+                  >
+                    <span className="font-medium text-gray-800">
+                      {formatDate(rec.date)}
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        rec.status === "PRESENT"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : rec.status === "LATE"
+                            ? "bg-amber-50 text-amber-700"
+                            : "bg-red-50 text-red-700"
+                      }`}
+                    >
+                      {rec.status}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        ) : classAttendanceOpen ? (
+          <div className="space-y-4">
+            <div className="flex flex-col gap-2 border-b border-gray-100 pb-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-semibold text-gray-900">
+                  Mark Class Attendance
+                </p>
+                <p className="text-xs text-gray-500">
+                  {schoolClass.className} · {students.length} students
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  value={attendanceDate}
+                  onChange={(e) => {
+                    const nextDate = e.target.value;
+                    setAttendanceDate(nextDate);
+                    if (nextDate) void loadClassAttendanceForDate(nextDate);
+                  }}
+                  className="rounded-xl border border-gray-200 px-3 py-1.5 text-sm outline-none focus:border-gray-900"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setClassAttendanceOpen(false);
+                    setAttSavedMsg("");
+                  }}
+                  className="rounded-xl border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                  Back
+                </button>
+              </div>
+            </div>
+
+            {attSavedMsg && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-700">
+                {attSavedMsg}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex gap-2 text-xs font-semibold">
+                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">
+                  {
+                    students.filter((s) => classRecords[s._id] === "PRESENT")
+                      .length
+                  }{" "}
+                  present
+                </span>
+                <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700">
+                  {students.filter((s) => classRecords[s._id] === "LATE").length}{" "}
+                  late
+                </span>
+                <span className="rounded-full bg-red-50 px-2.5 py-1 text-red-700">
+                  {
+                    students.filter((s) => classRecords[s._id] === "ABSENT")
+                      .length
+                  }{" "}
+                  absent
+                </span>
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next: Record<string, SchoolAttendanceStatus> = {};
+                    students.forEach((s) => {
+                      next[s._id] = "PRESENT";
+                    });
+                    setClassRecords(next);
+                    setAttSavedMsg("");
+                  }}
+                  className="rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                  Mark all present
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setClassRecords({});
+                    setAttSavedMsg("");
+                  }}
+                  className="rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            {loadingClassAtt ? (
+              <div className="flex items-center justify-center py-8 text-sm text-gray-500">
+                <Loader2 size={18} className="mr-2 animate-spin" />
+                Loading attendance...
+              </div>
+            ) : students.length === 0 ? (
+              <p className="py-8 text-center text-xs text-gray-500">
+                No students in this class yet.
+              </p>
+            ) : (
+              <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
+                {students.map((student) => {
+                  const current = classRecords[student._id];
+                  return (
+                    <div
+                      key={student._id}
+                      className="flex flex-col gap-2 rounded-xl border border-gray-200 p-3 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-gray-900">
+                          {student.name}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          {student.studentCode}
+                        </p>
+                      </div>
+
+                      <div className="flex shrink-0 gap-1.5">
+                        {(
+                          [
+                            {
+                              value: "PRESENT" as const,
+                              label: "Present",
+                              active: "border-emerald-500 bg-emerald-500 text-white",
+                            },
+                            {
+                              value: "LATE" as const,
+                              label: "Late",
+                              active: "border-amber-500 bg-amber-500 text-white",
+                            },
+                            {
+                              value: "ABSENT" as const,
+                              label: "Absent",
+                              active: "border-red-500 bg-red-500 text-white",
+                            },
+                          ]
+                        ).map((opt) => {
+                          const isActive = current === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => {
+                                setAttSavedMsg("");
+                                setClassRecords((prev) => {
+                                  if (prev[student._id] === opt.value) {
+                                    const next = { ...prev };
+                                    delete next[student._id];
+                                    return next;
+                                  }
+                                  return { ...prev, [student._id]: opt.value };
+                                });
+                              }}
+                              className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                                isActive
+                                  ? opt.active
+                                  : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 border-t border-gray-100 pt-3">
+              <button
+                type="button"
+                onClick={handleSaveClassAttendance}
+                disabled={savingClassAtt || students.length === 0}
+                className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-60"
+              >
+                {savingClassAtt && (
+                  <Loader2 size={15} className="animate-spin" />
+                )}
+                Save Attendance
+              </button>
+            </div>
+          </div>
+        ) : installmentStudent ? (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div>
+                <p className="font-semibold text-gray-900">
+                  {installmentStudent.name}
+                </p>
+                <p className="text-xs text-gray-500">
+                  {installmentStudent.studentCode} · Installments & Course Fee
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInstallmentStudent(null)}
+                className="rounded-xl border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+              >
+                Back to Students
+              </button>
+            </div>
+
+            {/* Course Fee Editor */}
+            <div className="flex flex-col gap-2 rounded-xl border border-gray-200 bg-gray-50 p-3 sm:flex-row sm:items-end">
+              <div className="flex-1">
+                <label className="mb-1 block text-xs font-semibold text-gray-600">
+                  Student Course Fee (₹)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={feeInput}
+                  onChange={(e) => setFeeInput(e.target.value)}
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-gray-900"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={savingFee}
+                onClick={handleSaveStudentFee}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-60"
+              >
+                {savingFee && <Loader2 size={14} className="animate-spin" />}
+                Save Fee
+              </button>
+            </div>
+
+            {/* Summary KPIs */}
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-xl border border-gray-200 bg-white p-3">
+                <p className="text-xs text-gray-500">Course Fee</p>
+                <p className="mt-1 text-base font-bold text-gray-900">
+                  {currency(summary.courseFee)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                <p className="text-xs text-emerald-700">Total Paid</p>
+                <p className="mt-1 text-base font-bold text-emerald-700">
+                  {currency(summary.totalPaid)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-orange-200 bg-orange-50 p-3">
+                <p className="text-xs text-orange-700">Pending</p>
+                <p className="mt-1 text-base font-bold text-orange-700">
+                  {currency(summary.pendingAmount)}
+                </p>
+              </div>
+            </div>
+
+            {/* Add Payment Form */}
+            <form
+              onSubmit={handleAddStudentPayment}
+              className="space-y-3 rounded-xl border border-gray-200 p-3"
+            >
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Add Installment Payment
+              </p>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-gray-600">
+                    Amount (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    required
+                    value={paymentForm.amount}
+                    onChange={(e) =>
+                      setPaymentForm({ ...paymentForm, amount: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                    placeholder="Amount"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-gray-600">
+                    Payment Date *
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={paymentForm.paymentDate}
+                    onChange={(e) =>
+                      setPaymentForm({
+                        ...paymentForm,
+                        paymentDate: e.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-gray-600">
+                    Method
+                  </label>
+                  <select
+                    value={paymentForm.paymentMethod}
+                    onChange={(e) =>
+                      setPaymentForm({
+                        ...paymentForm,
+                        paymentMethod: e.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-gray-900"
+                  >
+                    <option value="UPI">UPI</option>
+                    <option value="CASH">Cash</option>
+                    <option value="CARD">Card</option>
+                    <option value="BANK_TRANSFER">Bank Transfer</option>
+                    <option value="RAZORPAY">Razorpay</option>
+                    <option value="OTHER">Other</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  value={paymentForm.transactionId}
+                  onChange={(e) =>
+                    setPaymentForm({
+                      ...paymentForm,
+                      transactionId: e.target.value,
+                    })
+                  }
+                  placeholder="Transaction / Reference ID (optional)"
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                />
+                <input
+                  value={paymentForm.notes}
+                  onChange={(e) =>
+                    setPaymentForm({ ...paymentForm, notes: e.target.value })
+                  }
+                  placeholder="Notes (optional)"
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                />
+              </div>
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={addingPayment}
+                  className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2 text-xs font-semibold text-white hover:bg-gray-800 disabled:opacity-60"
+                >
+                  {addingPayment && <Loader2 size={14} className="animate-spin" />}
+                  Add Payment
+                </button>
+              </div>
+            </form>
+
+            {/* Installment History */}
+            <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+              {loadingInstallments ? (
+                <div className="flex items-center justify-center py-6 text-sm text-gray-500">
+                  <Loader2 size={16} className="mr-2 animate-spin" />
+                  Loading installments...
+                </div>
+              ) : installments.length === 0 ? (
+                <p className="py-4 text-center text-xs text-gray-500">
+                  No installments recorded for this student yet.
+                </p>
+              ) : (
+                installments.map((inst) => (
+                  <div
+                    key={inst._id}
+                    className="flex items-center justify-between rounded-xl border border-gray-200 px-3 py-2 text-sm"
+                  >
+                    <div>
+                      <p className="font-semibold text-gray-900">
+                        Installment #{inst.installmentNumber} ·{" "}
+                        {currency(inst.paidAmount || inst.amount)}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {formatDate(inst.paidDate || inst.dueDate)}
+                        {inst.paymentMethod ? ` · ${inst.paymentMethod}` : ""}
+                        {inst.transactionId ? ` · Ref: ${inst.transactionId}` : ""}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                      {inst.status}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        ) : !formOpen ? (
+          <>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="relative flex-1">
+                <Search
+                  size={16}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                />
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search class students..."
+                  className="w-full rounded-xl border border-gray-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-gray-900"
+                />
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={openClassAttendance}
+                  disabled={students.length === 0}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                >
+                  <CalendarCheck size={16} />
+                  Attendance
+                </button>
+
+                <button
+                  type="button"
+                  onClick={openCreateForm}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
+                >
+                  <Plus size={16} />
+                  Add Student
+                </button>
+              </div>
+            </div>
+
+            {loading ? (
+              <div className="flex items-center justify-center py-10 text-sm text-gray-500">
+                <Loader2 size={18} className="mr-2 animate-spin" />
+                Loading students...
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-gray-200 py-10 text-center">
+                <Users size={28} className="mx-auto text-gray-300" />
+                <p className="mt-2 text-sm font-semibold text-gray-800">
+                  No students in this class
+                </p>
+                <p className="mt-1 text-xs text-gray-500">
+                  Click Add Student to create or enroll a student.
+                </p>
+              </div>
+            ) : (
+              <div className="max-h-96 space-y-2 overflow-y-auto pr-1">
+                {filtered.map((student) => (
+                  <div
+                    key={student._id}
+                    className="flex flex-col gap-2 rounded-xl border border-gray-200 p-3 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="truncate font-semibold text-gray-900">
+                          {student.name}
+                        </p>
+                        <span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+                          {student.studentCode}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs text-gray-500">
+                        {[
+                          `Fee: ${currency(student.courseFee ?? 0)}`,
+                          student.phone,
+                          student.email,
+                          student.status,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </div>
+
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openStudentAttendance(student)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                      >
+                        <CalendarCheck size={13} />
+                        Attendance
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openStudentInstallments(student)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-100"
+                      >
+                        <Wallet size={13} />
+                        Installments
+                      </button>
+                      <IconButton
+                        title="Edit student"
+                        onClick={() => openEditForm(student)}
+                      >
+                        <Pencil size={15} />
+                      </IconButton>
+                      <button
+                        type="button"
+                        onClick={() => handleRemove(student, false)}
+                        className="rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100"
+                      >
+                        Remove
+                      </button>
+                      <IconButton
+                        title="Delete student permanently"
+                        danger
+                        onClick={() => handleRemove(student, true)}
+                      >
+                        <Trash2 size={15} />
+                      </IconButton>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          <form onSubmit={handleSave} className="space-y-4">
+            {!editingStudent && (
+              <div className="flex gap-2 rounded-xl bg-gray-100 p-1">
+                <button
+                  type="button"
+                  onClick={() => setMode("create")}
+                  className={`flex-1 rounded-lg py-1.5 text-xs font-semibold ${
+                    mode === "create"
+                      ? "bg-white text-gray-900 shadow-sm"
+                      : "text-gray-600"
+                  }`}
+                >
+                  New Student
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode("existing")}
+                  className={`flex-1 rounded-lg py-1.5 text-xs font-semibold ${
+                    mode === "existing"
+                      ? "bg-white text-gray-900 shadow-sm"
+                      : "text-gray-600"
+                  }`}
+                >
+                  Enroll Existing
+                </button>
+              </div>
+            )}
+
+            {mode === "existing" && !editingStudent ? (
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-gray-600">
+                  Select Student
+                </label>
+                <select
+                  value={selectedExistingId}
+                  onChange={(e) => setSelectedExistingId(e.target.value)}
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-gray-900"
+                >
+                  <option value="">Choose a student...</option>
+                  {availableExisting.map((s) => (
+                    <option key={s._id} value={s._id}>
+                      {s.name} ({s.studentCode})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-gray-600">
+                    Name *
+                  </label>
+                  <input
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-gray-600">
+                    Student Code (optional)
+                  </label>
+                  <input
+                    value={form.studentCode}
+                    onChange={(e) =>
+                      setForm({ ...form, studentCode: e.target.value })
+                    }
+                    placeholder="Auto-generated if blank"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-gray-600">
+                    Phone
+                  </label>
+                  <input
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-gray-600">
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-gray-600">
+                    Guardian Name
+                  </label>
+                  <input
+                    value={form.guardianName}
+                    onChange={(e) =>
+                      setForm({ ...form, guardianName: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-gray-600">
+                    Guardian Phone
+                  </label>
+                  <input
+                    value={form.guardianPhone}
+                    onChange={(e) =>
+                      setForm({ ...form, guardianPhone: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-gray-600">
+                    Course Fee (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={form.courseFee}
+                    onChange={(e) =>
+                      setForm({ ...form, courseFee: e.target.value })
+                    }
+                    placeholder="0"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-gray-600">
+                    Admission Date
+                  </label>
+                  <input
+                    type="date"
+                    value={form.admissionDate}
+                    onChange={(e) =>
+                      setForm({ ...form, admissionDate: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-gray-600">
+                    Status
+                  </label>
+                  <select
+                    value={form.status}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        status: e.target.value as "Active" | "Completed" | "Inactive",
+                      })
+                    }
+                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-gray-900"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold text-gray-600">
+                    Address
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={form.address}
+                    onChange={(e) =>
+                      setForm({ ...form, address: e.target.value })
+                    }
+                    className="w-full resize-none rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 border-t border-gray-100 pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setFormOpen(false);
+                  setEditingStudent(null);
+                }}
+                className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                Back
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-60"
+              >
+                {saving && <Loader2 size={15} className="animate-spin" />}
+                {editingStudent ? "Update Student" : "Save Student"}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </Modal>
   );
 }
 
