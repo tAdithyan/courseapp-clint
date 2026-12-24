@@ -118,7 +118,7 @@ const initialForm: CourseForm = {
 };
 
 const inputClass =
-  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-100";
+  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-100";
 
 /* Week days, Monday first */
 const WEEKDAYS: { value: Weekday; short: string; label: string }[] = [
@@ -193,9 +193,9 @@ const getStatusClass = (status: CourseStatus) => {
 const getLevelClass = (level: CourseLevel) => {
   switch (level) {
     case "BEGINNER":
-      return "bg-blue-50 text-blue-700 border-blue-200";
+      return "bg-teal-50 text-teal-700 border-teal-200";
     case "INTERMEDIATE":
-      return "bg-violet-50 text-violet-700 border-violet-200";
+      return "bg-sky-50 text-sky-700 border-sky-200";
     case "ADVANCED":
       return "bg-rose-50 text-rose-700 border-rose-200";
     default:
@@ -507,7 +507,7 @@ function AttendanceModal({
 
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white">
               <CalendarCheck size={19} />
             </div>
 
@@ -550,7 +550,7 @@ function AttendanceModal({
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search students..."
-                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
               />
             </div>
           </div>
@@ -737,7 +737,7 @@ function AttendanceModal({
             type="button"
             onClick={handleSave}
             disabled={saving || loadingStudents || students.length === 0}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saving && <Loader2 size={16} className="animate-spin" />}
             Save attendance
@@ -1043,7 +1043,7 @@ function AttendanceCalendarModal({
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white">
                 <CalendarCheck size={19} />
               </div>
 
@@ -1063,7 +1063,7 @@ function AttendanceCalendarModal({
               <button
                 type="button"
                 onClick={openMarking}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-teal-800"
               >
                 <Plus size={16} />
                 Mark attendance
@@ -1128,7 +1128,7 @@ function AttendanceCalendarModal({
                 value={studentFilter}
                 onChange={(event) => setStudentFilter(event.target.value)}
                 aria-label="Filter by student"
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-teal-500"
               >
                 <option value="ALL">All students</option>
 
@@ -1230,16 +1230,16 @@ function AttendanceCalendarModal({
                       }
                       className={`flex h-16 flex-col items-start justify-between rounded-xl border p-1.5 text-left transition sm:h-20 ${tone} ${
                         isSelected
-                          ? "border-slate-900 ring-1 ring-slate-900"
+                          ? "border-teal-700 ring-1 ring-teal-700"
                           : isClassDay
-                          ? "border-slate-200 hover:border-slate-400"
+                          ? "border-slate-200 hover:border-teal-400"
                           : "border-slate-200 opacity-70"
                       }`}
                     >
                       <span
                         className={`text-xs font-semibold ${
                           isToday
-                            ? "flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-white"
+                            ? "flex h-5 w-5 items-center justify-center rounded-full bg-teal-700 text-white"
                             : ""
                         }`}
                       >
@@ -1387,8 +1387,8 @@ function CourseRow({ course, onEdit, onDelete, onAttendance, onSyllabus }: {
         {/* LEFT */}
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100">
-              <BookOpen size={19} className="text-slate-600" />
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50">
+              <BookOpen size={19} className="text-teal-700" />
             </div>
 
             <div className="min-w-0">
@@ -1450,7 +1450,7 @@ function CourseRow({ course, onEdit, onDelete, onAttendance, onSyllabus }: {
           <button
             type="button"
             onClick={() => onSyllabus(course)}
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-violet-200 bg-white px-3 text-sm font-medium text-violet-700 transition hover:border-violet-300 hover:bg-violet-50"
+            className="inline-flex h-9 items-center gap-2 rounded-lg border border-teal-200 bg-white px-3 text-sm font-medium text-teal-700 transition hover:border-teal-300 hover:bg-teal-50"
           >
             <ListChecks size={15} />
             <span>Syllabus</span>
@@ -1509,7 +1509,7 @@ function StatCard({
           <p className="mt-1 text-2xl font-bold text-slate-900">{value}</p>
         </div>
 
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
           {icon}
         </div>
       </div>
@@ -1586,7 +1586,7 @@ function ToggleRow({
         aria-checked={checked}
         onClick={onChange}
         className={`relative h-6 w-11 rounded-full transition ${
-          checked ? "bg-slate-900" : "bg-slate-300"
+          checked ? "bg-teal-700" : "bg-slate-300"
         }`}
       >
         <span
@@ -1894,13 +1894,13 @@ const [isSyllabusModalOpen, setIsSyllabusModalOpen] = useState(false);
   ======================================================= */
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-7xl">
+    <div className="min-h-screen bg-teal-50/40 p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto ">
         {/* HEADER */}
 
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white">
               <BookOpen size={19} />
             </div>
 
@@ -1918,7 +1918,7 @@ const [isSyllabusModalOpen, setIsSyllabusModalOpen] = useState(false);
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 text-sm font-semibold text-white transition hover:bg-teal-800"
           >
             <Plus size={17} />
             Add Course
@@ -2038,7 +2038,7 @@ const [isSyllabusModalOpen, setIsSyllabusModalOpen] = useState(false);
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800"
               >
                 <Plus size={15} />
                 Create Course
@@ -2272,7 +2272,7 @@ const [isSyllabusModalOpen, setIsSyllabusModalOpen] = useState(false);
                           onClick={() =>
                             setClassDays(["MON", "TUE", "WED", "THU", "FRI"])
                           }
-                          className="hover:text-slate-900 hover:underline"
+                          className="hover:text-teal-900 hover:underline"
                         >
                           Weekdays
                         </button>
@@ -2280,7 +2280,7 @@ const [isSyllabusModalOpen, setIsSyllabusModalOpen] = useState(false);
                         <button
                           type="button"
                           onClick={() => setClassDays(["SAT", "SUN"])}
-                          className="hover:text-slate-900 hover:underline"
+                          className="hover:text-teal-900 hover:underline"
                         >
                           Weekends
                         </button>
@@ -2288,7 +2288,7 @@ const [isSyllabusModalOpen, setIsSyllabusModalOpen] = useState(false);
                         <button
                           type="button"
                           onClick={() => setClassDays([])}
-                          className="hover:text-slate-900 hover:underline"
+                          className="hover:text-teal-900 hover:underline"
                         >
                           Clear
                         </button>
@@ -2312,7 +2312,7 @@ const [isSyllabusModalOpen, setIsSyllabusModalOpen] = useState(false);
                             onClick={() => toggleClassDay(day.value)}
                             className={`h-10 min-w-[3.25rem] rounded-xl border px-3 text-sm font-medium transition ${
                               selected
-                                ? "border-slate-900 bg-slate-900 text-white"
+                                ? "border-teal-700 bg-teal-700 text-white"
                                 : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                             }`}
                           >
@@ -2433,7 +2433,7 @@ const [isSyllabusModalOpen, setIsSyllabusModalOpen] = useState(false);
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving && <Loader2 size={16} className="animate-spin" />}
 

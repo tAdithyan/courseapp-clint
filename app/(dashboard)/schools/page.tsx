@@ -1,4 +1,4 @@
-
+﻿
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -229,7 +229,7 @@ const getRecordedPaidAmount = (installment: ClassInstallment) =>
   );
 
 const getCompanyPrimaryColor = (value?: string) =>
-  /^#[0-9a-f]{6}$/i.test(value || "") ? value! : "#1d4ed8";
+  /^#[0-9a-f]{6}$/i.test(value || "") ? value! : "#0f766e";
 
 const getContrastColor = (hex: string) => {
   const [red, green, blue] = [1, 3, 5].map((start) =>
@@ -743,7 +743,7 @@ const addInstallment = async (e: React.FormEvent) => {
 
     let companyName = "Schools Management";
     let companyLogo = "";
-    let primaryColor = "#1d4ed8";
+    let primaryColor = "#0f766e";
 
     try {
       const company = JSON.parse(localStorage.getItem("courseflow-company") || "{}");
@@ -846,7 +846,7 @@ const addInstallment = async (e: React.FormEvent) => {
 
     let companyName = "Schools Management";
     let companyLogo = "";
-    let primaryColor = "#1d4ed8";
+    let primaryColor = "#0f766e";
     try {
       const company = JSON.parse(localStorage.getItem("courseflow-company") || "{}");
       companyName = company?.name || companyName;
@@ -1009,7 +1009,7 @@ const addInstallment = async (e: React.FormEvent) => {
   // =====================================================
 
   const inputClass =
-    "w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+    "w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100";
 
   const labelClass = "mb-1.5 block text-sm font-medium text-gray-700";
 
@@ -1026,108 +1026,116 @@ const addInstallment = async (e: React.FormEvent) => {
   // =====================================================
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 text-gray-800 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-teal-50/30 to-slate-50 text-gray-800">
       <div className="mx-auto max-w-7xl space-y-6">
         {/* HEADER */}
 
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              <SchoolIcon size={16} />
-              Management
-              <ChevronRight size={14} />
-              Schools
-            </div>
-
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
-              Schools Management
-            </h1>
-
-            <p className="mt-1 text-sm text-gray-500">
-              Manage schools, classes, daily topics and fee collections.
-            </p>
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-teal-800 via-teal-700 to-emerald-700 p-8 shadow-lg">
+          <div className="pointer-events-none absolute inset-0">
+            <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/5 blur-3xl" />
+            <div className="absolute -bottom-16 left-1/4 h-48 w-96 rounded-full bg-teal-500/10 blur-3xl" />
           </div>
-
-          <button
-            onClick={openCreateSchool}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-gray-700"
-          >
-            <Plus size={18} />
-            Add School
-          </button>
+          <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-teal-200/70">
+                <SchoolIcon size={12} />
+                Management
+                <ChevronRight size={10} />
+                Schools
+              </div>
+              <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                Schools Management
+              </h1>
+              <p className="mt-1.5 text-sm text-teal-100/70">
+                Manage schools, classes, daily topics and fee collections.
+              </p>
+            </div>
+            <button
+              onClick={openCreateSchool}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/15 px-5 py-3 text-sm font-semibold text-white shadow-lg backdrop-blur-sm transition hover:bg-white/25 active:scale-95"
+            >
+              <Plus size={17} />
+              Add School
+            </button>
+          </div>
         </div>
 
-        {/* ALERTS */}
+                {/* ALERTS */}
 
         {error && (
-          <div className="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
-            <button onClick={() => setError("")}>
-              <X size={17} />
+          <div className="flex items-center justify-between rounded-2xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm font-medium text-red-700 shadow-sm">
+            <div className="flex items-center gap-2.5">
+              <div className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
+              {error}
+            </div>
+            <button onClick={() => setError("")} className="ml-4 rounded-lg p-1 transition hover:bg-red-100">
+              <X size={16} />
             </button>
           </div>
         )}
 
         {success && (
-          <div className="flex items-center justify-between rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-            {success}
-            <button onClick={() => setSuccess("")}>
-              <X size={17} />
+          <div className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm font-medium text-emerald-700 shadow-sm">
+            <div className="flex items-center gap-2.5">
+              <div className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+              {success}
+            </div>
+            <button onClick={() => setSuccess("")} className="ml-4 rounded-lg p-1 transition hover:bg-emerald-100">
+              <X size={16} />
             </button>
           </div>
         )}
 
-        {/* STATISTICS */}
+                {/* STATISTICS */}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <StatCard
             title="Total Schools"
             value={schools.length}
-            icon={<SchoolIcon size={21} />}
+            icon={<SchoolIcon size={22} />}
+            accent="teal"
           />
-
           <StatCard
             title="Total Students"
             value={totalStudents}
-            icon={<Users size={21} />}
+            icon={<Users size={22} />}
+            accent="blue"
           />
-
           <StatCard
             title="Total Classes"
             value={totalClasses}
-            icon={<BookOpen size={21} />}
+            icon={<BookOpen size={22} />}
+            accent="violet"
           />
-
-
         </div>
 
-        {/* TABS */}
+                {/* TABS */}
 
-        <div className="flex gap-2 overflow-x-auto rounded-2xl border border-gray-200 bg-white p-2">
+        <div className="flex gap-1.5 overflow-x-auto rounded-2xl border border-gray-200/80 bg-white/80 p-1.5 shadow-sm backdrop-blur-sm">
           {tabs.map((tab) => {
             const Icon = tab.icon;
-
+            const isActive = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition ${
-                  activeTab === tab.id
-                    ? "bg-gray-900 text-white shadow-sm"
-                    : "text-gray-600 hover:bg-gray-100"
+                className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium transition-all duration-200 ${
+                  isActive
+                    ? "bg-gradient-to-r from-teal-700 to-teal-600 text-white shadow-md shadow-teal-200/50"
+                    : "text-gray-500 hover:bg-gray-100 hover:text-gray-800"
                 }`}
               >
-                <Icon size={17} />
+                <Icon size={16} className={isActive ? "opacity-100" : "opacity-60"} />
                 {tab.label}
               </button>
             );
           })}
         </div>
 
-        {/* SCHOOL SELECTOR */}
+                {/* SCHOOL SELECTOR */}
 
         {activeTab !== "schools" && (
-          <div className="rounded-2xl border border-gray-200 bg-white p-4">
+          <div className="rounded-2xl border border-gray-200/80 bg-white/80 p-4 shadow-sm backdrop-blur-sm">
             <label className={labelClass}>Select School</label>
 
             <select
@@ -1148,41 +1156,42 @@ const addInstallment = async (e: React.FormEvent) => {
         {/* SCHOOLS TAB */}
 
         {activeTab === "schools" && (
-          <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-            <div className="flex flex-col gap-3 border-b border-gray-100 p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="font-semibold text-gray-900">
-                  Registered Schools
-                </h2>
-                <p className="mt-1 text-sm text-gray-500">
-                  View and manage your schools.
-                </p>
+          <section className="overflow-hidden rounded-2xl border border-gray-200/80 bg-white/80 shadow-sm backdrop-blur-sm">
+            {/* ── Header ── */}
+            <div className="flex flex-col gap-3 border-b border-gray-100 bg-gradient-to-r from-teal-50/60 to-white px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-800 text-white shadow-sm">
+                  <SchoolIcon size={20} />
+                </div>
+                <div>
+                  <h2 className="font-semibold text-gray-900">Registered Schools</h2>
+                  <p className="text-xs text-gray-500">
+                    {filteredSchools.length} school{filteredSchools.length !== 1 ? "s" : ""} found
+                  </p>
+                </div>
               </div>
 
               <div className="flex gap-2">
                 <div className="relative flex-1 sm:w-64">
-                  <Search
-                    size={17}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                  />
+                  <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search schools..."
+                    placeholder="Search schools…"
                     className={`${inputClass} pl-9`}
                   />
                 </div>
-
                 <button
                   onClick={loadSchools}
-                  className="rounded-xl border border-gray-200 p-2.5 text-gray-600 hover:bg-gray-50"
+                  className="rounded-xl border border-gray-200 p-2.5 text-gray-500 transition hover:bg-gray-50 hover:text-teal-700"
                   title="Refresh"
                 >
-                  <RefreshCw size={18} />
+                  <RefreshCw size={16} />
                 </button>
               </div>
             </div>
 
+            {/* ── Body ── */}
             {loading ? (
               <Loading />
             ) : filteredSchools.length === 0 ? (
@@ -1192,118 +1201,110 @@ const addInstallment = async (e: React.FormEvent) => {
                 onClick={openCreateSchool}
               />
             ) : (
-              <div className="grid grid-cols-1 gap-4 p-5 lg:grid-cols-2">
-                {filteredSchools.map((school) => (
-                  <div
-                    key={school._id}
-                    className="rounded-2xl border border-gray-200 p-5 transition hover:border-gray-300 hover:shadow-sm"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-                          <SchoolIcon size={23} />
-                        </div>
+              <ul className="divide-y divide-gray-100">
+                {filteredSchools.map((school, idx) => {
+                  const initials = school.schoolName
+                    .split(" ")
+                    .slice(0, 2)
+                    .map((w: string) => w[0])
+                    .join("")
+                    .toUpperCase();
+                  const avatarColors = [
+                    "from-teal-500 to-teal-700",
+                    "from-blue-500 to-blue-700",
+                    "from-violet-500 to-violet-700",
+                    "from-amber-500 to-amber-700",
+                    "from-rose-500 to-rose-700",
+                  ];
+                  const color = avatarColors[idx % avatarColors.length];
+                  const students =
+                    school.totalStudents ??
+                    school.classes?.reduce((s: number, c: { studentCount: number }) => s + c.studentCount, 0) ??
+                    0;
+                  const classes = school.totalClasses ?? school.classes?.length ?? 0;
+                  const fees = currency(getSchoolCollectedFees(school));
 
-                        <div className="min-w-0">
-                          <h3 className="truncate font-semibold text-gray-900">
+                  return (
+                    <li
+                      key={school._id}
+                      className="group flex flex-col gap-4 px-6 py-5 transition hover:bg-teal-50/30 sm:flex-row sm:items-center"
+                    >
+                      {/* Avatar */}
+                      <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${color} text-sm font-bold text-white shadow-sm`}>
+                        {initials}
+                      </div>
+
+                      {/* Name + meta */}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-semibold text-gray-900 group-hover:text-teal-800">
                             {school.schoolName}
                           </h3>
-                          <p className="text-xs text-gray-500">
+                          <span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500">
                             {school.schoolCode}
-                          </p>
+                          </span>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                              school.status === "ACTIVE"
+                                ? "bg-green-100 text-green-700"
+                                : "bg-gray-100 text-gray-500"
+                            }`}
+                          >
+                            {school.status === "ACTIVE" ? "● Active" : "○ Inactive"}
+                          </span>
+                        </div>
+
+                        <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+                          {school.place && (
+                            <span className="flex items-center gap-1">
+                              <MapPin size={12} className="text-gray-400" />
+                              {school.place}
+                            </span>
+                          )}
+                          {school.phone && (
+                            <span className="flex items-center gap-1">
+                              <Phone size={12} className="text-gray-400" />
+                              {school.phone}
+                            </span>
+                          )}
+                          {school.email && (
+                            <span className="flex items-center gap-1">
+                              <Mail size={12} className="text-gray-400" />
+                              {school.email}
+                            </span>
+                          )}
                         </div>
                       </div>
 
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                          school.status === "ACTIVE"
-                            ? "bg-green-50 text-green-700"
-                            : "bg-gray-100 text-gray-600"
-                        }`}
-                      >
-                        {school.status}
-                      </span>
-                    </div>
+                    
 
-                    <div className="mt-4 space-y-2 text-sm text-gray-600">
-                      <p className="flex items-center gap-2">
-                        <MapPin size={15} className="text-gray-400" />
-                        {school.place}
-                      </p>
+                      {/* Actions */}
+                      <div className="flex shrink-0 items-center gap-1">
+                    
 
-                      {school.phone && (
-                        <p className="flex items-center gap-2">
-                          <Phone size={15} className="text-gray-400" />
-                          {school.phone}
-                        </p>
-                      )}
 
-                      {school.email && (
-                        <p className="flex items-center gap-2 break-all">
-                          <Mail size={15} className="text-gray-400" />
-                          {school.email}
-                        </p>
-                      )}
-                    </div>
+                          <button
+                     onClick={() => {
+                            setSelectedSchoolId(school._id);
+                            setActiveTab("classes");
+                          }}
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-teal-700 to-teal-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:from-teal-800 hover:to-teal-700 active:scale-95"
+                  >
+                   Manage
+                                             <ChevronRight size={13} />
 
-                    <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-gray-50 p-3">
-                      <MiniStat
-                        label="Students"
-                        value={
-                          school.totalStudents ??
-                          school.classes?.reduce(
-                            (sum, item) => sum + item.studentCount,
-                            0
-                          ) ??
-                          0
-                        }
-                      />
-
-                      <MiniStat
-                        label="Classes"
-                        value={
-                          school.totalClasses ?? school.classes?.length ?? 0
-                        }
-                      />
-
-                      <MiniStat
-                        label="Fees"
-                        value={currency(getSchoolCollectedFees(school))}
-                      />
-                    </div>
-
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-4">
-                      <button
-                        onClick={() => {
-                          setSelectedSchoolId(school._id);
-                          setActiveTab("classes");
-                        }}
-                        className="text-sm font-semibold text-blue-700 hover:text-blue-900"
-                      >
-                        Manage school
-                        <ChevronRight size={15} className="ml-1 inline" />
-                      </button>
-
-                      <div className="flex gap-2">
-                        <IconButton
-                          title="Edit school"
-                          onClick={() => openEditSchool(school)}
-                        >
-                          <Pencil size={16} />
+                  </button>
+                        <IconButton title="Edit school" onClick={() => openEditSchool(school)}>
+                          <Pencil size={15} />
                         </IconButton>
-
-                        <IconButton
-                          title="Delete school"
-                          onClick={() => deleteSchool(school)}
-                          danger
-                        >
-                          <Trash2 size={16} />
+                        <IconButton title="Delete school" onClick={() => deleteSchool(school)} danger>
+                          <Trash2 size={15} />
                         </IconButton>
                       </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </section>
         )}
@@ -1311,7 +1312,7 @@ const addInstallment = async (e: React.FormEvent) => {
         {/* CLASSES TAB */}
 
         {activeTab === "classes" && (
-          <section className="rounded-2xl border border-gray-200 bg-white">
+          <section className="rounded-2xl border border-gray-200/80 bg-white/80 shadow-sm backdrop-blur-sm">
             <SectionHeader
               title="School Classes"
               description={
@@ -1323,7 +1324,7 @@ const addInstallment = async (e: React.FormEvent) => {
                 selectedSchool ? (
                   <button
                     onClick={openCreateClass}
-                    className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-gray-700"
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-teal-700 to-teal-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:from-teal-800 hover:to-teal-700 active:scale-95"
                   >
                     <Plus size={17} />
                     Add Class
@@ -1346,7 +1347,7 @@ const addInstallment = async (e: React.FormEvent) => {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[850px] text-left text-sm">
-                  <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+                  <thead className="bg-gradient-to-r from-teal-50 to-emerald-50 text-xs uppercase tracking-wider text-teal-800">
                     <tr>
                       <th className="px-5 py-4">Class</th>
                       <th className="px-5 py-4">Course</th>
@@ -1365,7 +1366,7 @@ const addInstallment = async (e: React.FormEvent) => {
                       );
 
                       return (
-                        <tr key={item._id} className="hover:bg-gray-50">
+                        <tr key={item._id} className="transition hover:bg-teal-50/30">
                           <td className="px-5 py-4">
                             <p className="font-medium text-gray-900">
                               {item.className}
@@ -1379,7 +1380,7 @@ const addInstallment = async (e: React.FormEvent) => {
 
                           <td className="px-5 py-4">
                             {courseTitle ? (
-                              <span className="rounded-lg bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700">
+                              <span className="rounded-lg bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-700">
                                 {courseTitle}
                               </span>
                             ) : (
@@ -1462,7 +1463,7 @@ const addInstallment = async (e: React.FormEvent) => {
         {/* CLASS FEE / INSTALLMENTS TAB */}
 
         {activeTab === "fees" && (
-          <section className="rounded-2xl border border-gray-200 bg-white">
+          <section className="rounded-2xl border border-gray-200/80 bg-white/80 shadow-sm backdrop-blur-sm">
             <SectionHeader
               title="Class Fees & Installments"
               description="View the course fee, installment schedule, paid amount and outstanding balance for a class."
@@ -1473,7 +1474,7 @@ const addInstallment = async (e: React.FormEvent) => {
                       <button
                         type="button"
                         onClick={downloadReceipt}
-                        className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+                        className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-700"
                       >
                         <Download size={16} />
                         Download Receipt
@@ -1541,28 +1542,28 @@ const addInstallment = async (e: React.FormEvent) => {
                 ) : (
                   <>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                      <div className="rounded-xl bg-blue-50 p-4">
-                        <p className="text-sm text-blue-700">Course Fee</p>
-                        <p className="mt-2 text-xl font-bold text-blue-900">
+                      <div className="rounded-xl bg-gradient-to-br from-teal-50 to-teal-100/80 p-4 shadow-sm">
+                        <p className="text-sm text-teal-700">Course Fee</p>
+                        <p className="mt-2 text-xl font-bold text-teal-900">
                           {currency(classFeeDetails.coursefee || 0)}
                         </p>
                       </div>
-                      <div className="rounded-xl bg-gray-50 p-4">
+                      <div className="rounded-xl bg-gradient-to-br from-gray-50 to-gray-100/80 p-4 shadow-sm">
                         <p className="text-sm text-gray-600">Total Installments</p>
                         <p className="mt-2 text-xl font-bold text-gray-900">
                           {currency(classFeeDetails.totalInstallmentAmount || 0)}
                         </p>
                       </div>
-                      <div className="rounded-xl bg-green-50 p-4">
+                      <div className="rounded-xl bg-gradient-to-br from-green-50 to-green-100/80 p-4 shadow-sm">
                         <p className="text-sm text-green-700">Total Paid</p>
                         <p className="mt-2 text-xl font-bold text-green-900">
-                          {currency(classFeeDetails.totalInstallmentAmount)}
+                          {currency(totalPaidFromInstallments)}
                         </p>
                       </div>
-                      <div className="rounded-xl bg-amber-50 p-4">
+                      <div className="rounded-xl bg-gradient-to-br from-amber-50 to-amber-100/80 p-4 shadow-sm">
                         <p className="text-sm text-amber-700">Balance</p>
                         <p className="mt-2 text-xl font-bold text-amber-900">
-                          {currency(classFeeDetails.coursefee - classFeeDetails.totalInstallmentAmount)}
+                          {currency(balanceFromInstallments)}
                         </p>
                       </div>
                     </div>
@@ -1581,7 +1582,7 @@ const addInstallment = async (e: React.FormEvent) => {
                       {classFeeDetails.installments?.length ? (
                         <div className="overflow-x-auto">
                           <table className="w-full min-w-[760px] text-left text-sm">
-                            <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+                            <thead className="bg-gradient-to-r from-teal-50 to-emerald-50 text-xs uppercase tracking-wider text-teal-800">
                               <tr>
                                 <th className="px-5 py-4">Installment</th>
                                 <th className="px-5 py-4">Due Date</th>
@@ -1604,7 +1605,7 @@ const addInstallment = async (e: React.FormEvent) => {
                                         installment.status === "PAID"
                                           ? "bg-green-50 text-green-700"
                                           : installment.status === "PARTIAL"
-                                          ? "bg-blue-50 text-blue-700"
+                                          ? "bg-sky-50 text-sky-700"
                                           : installment.status === "OVERDUE"
                                           ? "bg-red-50 text-red-700"
                                           : "bg-amber-50 text-amber-700"
@@ -1618,7 +1619,7 @@ const addInstallment = async (e: React.FormEvent) => {
                                         onClick={() =>
                                           downloadInstallmentReceipt(installment)
                                         }
-                                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 px-3 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-50"
                                       >
                                         <Download size={14} />
                                         PDF
@@ -2018,11 +2019,11 @@ const addInstallment = async (e: React.FormEvent) => {
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="rounded-xl border border-blue-100 bg-blue-50 p-4">
-                    <p className="text-xs font-medium text-blue-700">
+                  <div className="rounded-xl border border-teal-100 bg-teal-50 p-4">
+                    <p className="text-xs font-medium text-teal-700">
                       Installment Total
                     </p>
-                    <p className="mt-2 text-lg font-bold text-blue-900">
+                    <p className="mt-2 text-lg font-bold text-teal-900">
                       {currency(classFeeDetails.totalInstallmentAmount || 0)}
                     </p>
                   </div>
@@ -2031,7 +2032,7 @@ const addInstallment = async (e: React.FormEvent) => {
                       Total Paid
                     </p>
                     <p className="mt-2 text-lg font-bold text-green-900">
-                      {currency(classFeeDetails.totalInstallmentAmount || 0)}
+                      {currency(totalPaidFromInstallments)}
                     </p>
                   </div>
                   <div className="rounded-xl border border-amber-100 bg-amber-50 p-4">
@@ -2039,7 +2040,7 @@ const addInstallment = async (e: React.FormEvent) => {
                       Balance
                     </p>
                     <p className="mt-2 text-lg font-bold text-amber-900">
-                      {currency(classFeeDetails.coursefee - classFeeDetails.totalInstallmentAmount)}
+                      {currency(balanceFromInstallments)}
                     </p>
                   </div>
                 </div>
@@ -2053,7 +2054,7 @@ const addInstallment = async (e: React.FormEvent) => {
                       <button
                         type="button"
                         onClick={downloadReceipt}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700"
                       >
                         <Download size={14} />
                         Download Receipt
@@ -2061,7 +2062,7 @@ const addInstallment = async (e: React.FormEvent) => {
                       <button
                         type="button"
                         onClick={openAddInstallment}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-3 py-2 text-xs font-semibold text-white hover:bg-gray-700"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-800"
                       >
                         <Plus size={14} />
                         Add Installment
@@ -2082,7 +2083,7 @@ const addInstallment = async (e: React.FormEvent) => {
                   {showAddInstallment && (
                     <form
                       onSubmit={addInstallment}
-                      className="mb-4 space-y-3 rounded-xl border border-blue-200 bg-blue-50/50 p-4"
+                      className="mb-4 space-y-3 rounded-xl border border-teal-200 bg-teal-50/50 p-4"
                     >
                       <div className="flex items-center justify-between">
                         <h4 className="text-sm font-semibold text-gray-900">Add New Installment</h4>
@@ -2110,7 +2111,7 @@ const addInstallment = async (e: React.FormEvent) => {
                       </div>
                       <div className="flex justify-end gap-2">
                         <button type="button" onClick={() => setShowAddInstallment(false)} className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700">Cancel</button>
-                        <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                        <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
                           {saving ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
                           {saving ? "Saving..." : "Save Installment"}
                         </button>
@@ -2121,7 +2122,7 @@ const addInstallment = async (e: React.FormEvent) => {
                   {classFeeDetails.installments?.length ? (
                     <div className="overflow-x-auto rounded-xl border border-gray-200">
                       <table className="w-full min-w-[650px] text-left text-sm">
-                        <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+                        <thead className="bg-gradient-to-r from-teal-50 to-emerald-50 text-xs uppercase tracking-wider text-teal-800">
                           <tr>
                             <th className="px-4 py-3">Installment</th>
                             <th className="px-4 py-3">Due Date</th>
@@ -2154,7 +2155,7 @@ const addInstallment = async (e: React.FormEvent) => {
                                     onClick={() =>
                                       downloadInstallmentReceipt(installment)
                                     }
-                                    className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 px-2.5 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-50"
                                   >
                                     <Download size={14} />
                                     PDF
@@ -2948,7 +2949,7 @@ function ClassStudentsModal({
                         type="button"
                         onClick={() => setStudentMarkDate(iso)}
                         className={`flex h-11 flex-col items-center justify-between rounded-lg border p-1 text-xs transition ${tone} ${
-                          isSelected ? "ring-2 ring-gray-900" : ""
+                          isSelected ? "ring-2 ring-teal-700" : ""
                         }`}
                       >
                         <span className="font-semibold leading-none">
@@ -2980,7 +2981,7 @@ function ClassStudentsModal({
                   type="date"
                   value={studentMarkDate}
                   onChange={(e) => setStudentMarkDate(e.target.value)}
-                  className="rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-sm outline-none focus:border-gray-900"
+                  className="rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-sm outline-none focus:border-teal-600"
                 />
               </div>
 
@@ -3077,7 +3078,7 @@ function ClassStudentsModal({
                     setAttendanceDate(nextDate);
                     if (nextDate) void loadClassAttendanceForDate(nextDate);
                   }}
-                  className="rounded-xl border border-gray-200 px-3 py-1.5 text-sm outline-none focus:border-gray-900"
+                  className="rounded-xl border border-gray-200 px-3 py-1.5 text-sm outline-none focus:border-teal-600"
                 />
                 <button
                   type="button"
@@ -3233,7 +3234,7 @@ function ClassStudentsModal({
                 type="button"
                 onClick={handleSaveClassAttendance}
                 disabled={savingClassAtt || students.length === 0}
-                className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
               >
                 {savingClassAtt && (
                   <Loader2 size={15} className="animate-spin" />
@@ -3274,14 +3275,14 @@ function ClassStudentsModal({
                   step="0.01"
                   value={feeInput}
                   onChange={(e) => setFeeInput(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-gray-900"
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-teal-600"
                 />
               </div>
               <button
                 type="button"
                 disabled={savingFee}
                 onClick={handleSaveStudentFee}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
               >
                 {savingFee && <Loader2 size={14} className="animate-spin" />}
                 Save Fee
@@ -3332,7 +3333,7 @@ function ClassStudentsModal({
                     onChange={(e) =>
                       setPaymentForm({ ...paymentForm, amount: e.target.value })
                     }
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-600"
                     placeholder="Amount"
                   />
                 </div>
@@ -3350,7 +3351,7 @@ function ClassStudentsModal({
                         paymentDate: e.target.value,
                       })
                     }
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-600"
                   />
                 </div>
                 <div>
@@ -3365,7 +3366,7 @@ function ClassStudentsModal({
                         paymentMethod: e.target.value,
                       })
                     }
-                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-gray-900"
+                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-teal-600"
                   >
                     <option value="UPI">UPI</option>
                     <option value="CASH">Cash</option>
@@ -3386,7 +3387,7 @@ function ClassStudentsModal({
                     })
                   }
                   placeholder="Transaction / Reference ID (optional)"
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-600"
                 />
                 <input
                   value={paymentForm.notes}
@@ -3394,14 +3395,14 @@ function ClassStudentsModal({
                     setPaymentForm({ ...paymentForm, notes: e.target.value })
                   }
                   placeholder="Notes (optional)"
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-600"
                 />
               </div>
               <div className="flex justify-end">
                 <button
                   type="submit"
                   disabled={addingPayment}
-                  className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2 text-xs font-semibold text-white hover:bg-gray-800 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
                 >
                   {addingPayment && <Loader2 size={14} className="animate-spin" />}
                   Add Payment
@@ -3457,7 +3458,7 @@ function ClassStudentsModal({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search class students..."
-                  className="w-full rounded-xl border border-gray-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-gray-900"
+                  className="w-full rounded-xl border border-gray-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-teal-600"
                 />
               </div>
 
@@ -3475,7 +3476,7 @@ function ClassStudentsModal({
                 <button
                   type="button"
                   onClick={openCreateForm}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
                 >
                   <Plus size={16} />
                   Add Student
@@ -3538,7 +3539,7 @@ function ClassStudentsModal({
                       <button
                         type="button"
                         onClick={() => openStudentInstallments(student)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-100"
+                        className="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-100"
                       >
                         <Wallet size={13} />
                         Installments
@@ -3606,7 +3607,7 @@ function ClassStudentsModal({
                 <select
                   value={selectedExistingId}
                   onChange={(e) => setSelectedExistingId(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-gray-900"
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-600"
                 >
                   <option value="">Choose a student...</option>
                   {availableExisting.map((s) => (
@@ -3626,7 +3627,7 @@ function ClassStudentsModal({
                     required
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-600"
                   />
                 </div>
                 <div>
@@ -3639,7 +3640,7 @@ function ClassStudentsModal({
                       setForm({ ...form, studentCode: e.target.value })
                     }
                     placeholder="Auto-generated if blank"
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-600"
                   />
                 </div>
                 <div>
@@ -3649,7 +3650,7 @@ function ClassStudentsModal({
                   <input
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-600"
                   />
                 </div>
                 <div>
@@ -3660,7 +3661,7 @@ function ClassStudentsModal({
                     type="email"
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-600"
                   />
                 </div>
                 <div>
@@ -3672,7 +3673,7 @@ function ClassStudentsModal({
                     onChange={(e) =>
                       setForm({ ...form, guardianName: e.target.value })
                     }
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-600"
                   />
                 </div>
                 <div>
@@ -3684,7 +3685,7 @@ function ClassStudentsModal({
                     onChange={(e) =>
                       setForm({ ...form, guardianPhone: e.target.value })
                     }
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-600"
                   />
                 </div>
                 <div>
@@ -3700,7 +3701,7 @@ function ClassStudentsModal({
                       setForm({ ...form, courseFee: e.target.value })
                     }
                     placeholder="0"
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-600"
                   />
                 </div>
                 <div>
@@ -3713,7 +3714,7 @@ function ClassStudentsModal({
                     onChange={(e) =>
                       setForm({ ...form, admissionDate: e.target.value })
                     }
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-600"
                   />
                 </div>
                 <div>
@@ -3728,7 +3729,7 @@ function ClassStudentsModal({
                         status: e.target.value as "Active" | "Completed" | "Inactive",
                       })
                     }
-                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-gray-900"
+                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-teal-600"
                   >
                     <option value="Active">Active</option>
                     <option value="Completed">Completed</option>
@@ -3745,7 +3746,7 @@ function ClassStudentsModal({
                     onChange={(e) =>
                       setForm({ ...form, address: e.target.value })
                     }
-                    className="w-full resize-none rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+                    className="w-full resize-none rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-teal-600"
                   />
                 </div>
               </div>
@@ -3765,7 +3766,7 @@ function ClassStudentsModal({
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
               >
                 {saving && <Loader2 size={15} className="animate-spin" />}
                 {editingStudent ? "Update Student" : "Save Student"}
@@ -3786,20 +3787,28 @@ function StatCard({
   title,
   value,
   icon,
+  accent = "teal",
 }: {
   title: string;
   value: string | number;
   icon: React.ReactNode;
+  accent?: "teal" | "blue" | "violet";
 }) {
+  const palette: Record<string, { card: string; icon: string; iconText: string; value: string }> = {
+    teal:   { card: "from-teal-50/80 to-white border-teal-100",   icon: "from-teal-500 to-teal-700",   iconText: "text-white", value: "text-teal-900"   },
+    blue:   { card: "from-blue-50/80 to-white border-blue-100",   icon: "from-blue-500 to-blue-700",   iconText: "text-white", value: "text-blue-900"   },
+    violet: { card: "from-violet-50/80 to-white border-violet-100", icon: "from-violet-500 to-violet-700", iconText: "text-white", value: "text-violet-900" },
+  };
+  const p = palette[accent];
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+    <div className={`rounded-2xl border bg-gradient-to-br ${p.card} p-5 shadow-sm transition hover:shadow-md`}>
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-gray-500">{title}</p>
-        <div className="rounded-xl bg-gray-100 p-2.5 text-gray-700">
+        <div className={`rounded-xl bg-gradient-to-br ${p.icon} p-2.5 shadow-sm`}>
           {icon}
         </div>
       </div>
-      <p className="mt-4 text-2xl font-bold text-gray-900">{value}</p>
+      <p className={`mt-4 text-2xl font-bold ${p.value}`}>{value}</p>
     </div>
   );
 }
@@ -3831,7 +3840,7 @@ function SectionHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col justify-between gap-3 border-b border-gray-100 p-5 sm:flex-row sm:items-center">
+    <div className="flex flex-col justify-between gap-3 border-b border-gray-100/80 bg-gradient-to-r from-white to-gray-50/50 p-5 sm:flex-row sm:items-center">
       <div>
         <h2 className="font-semibold text-gray-900">{title}</h2>
         <p className="mt-1 text-sm text-gray-500">{description}</p>
@@ -3844,7 +3853,7 @@ function SectionHeader({
 function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
     ACTIVE: "bg-green-50 text-green-700",
-    COMPLETED: "bg-blue-50 text-blue-700",
+    COMPLETED: "bg-sky-50 text-sky-700",
     PARTIALLY_COMPLETED: "bg-amber-50 text-amber-700",
     NOT_CONDUCTED: "bg-red-50 text-red-700",
     INACTIVE: "bg-gray-100 text-gray-600",
@@ -3908,7 +3917,7 @@ function EmptyState({
 }) {
   return (
     <div className="flex min-h-56 flex-col items-center justify-center px-5 py-10 text-center">
-      <div className="rounded-2xl bg-gray-100 p-4 text-gray-500">
+      <div className="rounded-2xl bg-gradient-to-br from-gray-100 to-gray-200/60 p-4 text-gray-400 shadow-inner">
         <SchoolIcon size={27} />
       </div>
 
@@ -3918,7 +3927,7 @@ function EmptyState({
       {onClick && (
         <button
           onClick={onClick}
-          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-gray-700"
+          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-teal-700 to-teal-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:from-teal-800 hover:to-teal-700 active:scale-95"
         >
           <Plus size={16} />
           Add New
@@ -3940,13 +3949,13 @@ function Modal({
   size?: "default" | "wide";
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-md">
       <div
-        className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-white shadow-2xl ${
-          size === "wide" ? "max-w-6xl" : "max-w-xl"
+        className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-white shadow-2xl ring-1 ring-black/5 ${
+          size === "wide" ? "max-w-6xl" : "max-w-6xl"
         }`}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-white px-5 py-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-gradient-to-r from-white to-gray-50/80 px-5 py-4">
           <h2 className="font-semibold text-gray-900">{title}</h2>
           <button
             type="button"
@@ -3986,7 +3995,7 @@ function ModalActions({
       <button
         type="submit"
         disabled={saving}
-        className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-gray-700 disabled:opacity-60"
+        className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
       >
         {saving && <Loader2 size={16} className="animate-spin" />}
         {submitLabel}
@@ -4002,7 +4011,7 @@ function ModalActions({
 type SyllabusTopic = { key: string; title: string; module: string };
 
 const panelInputClass =
-  "w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+  "w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100";
 
 const panelLabelClass = "mb-1.5 block text-sm font-medium text-gray-700";
 
@@ -4674,7 +4683,7 @@ function DailyTopicsPanel({
           school && classId ? (
             <button
               onClick={() => openCreate()}
-              className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-gray-700"
+              className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-800"
             >
               <Plus size={17} />
               Add Daily Report
@@ -4728,7 +4737,7 @@ function DailyTopicsPanel({
           <div className="rounded-2xl border border-gray-200">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 p-4">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-                <MapPin size={16} className="text-purple-600" />
+                <MapPin size={16} className="text-teal-600" />
                 Employees who visited this school
               </h3>
 
@@ -4773,7 +4782,7 @@ function DailyTopicsPanel({
                         .map((date) => (
                           <span
                             key={date}
-                            className="rounded-lg bg-purple-50 px-2.5 py-1 text-[11px] font-medium text-purple-700"
+                            className="rounded-lg bg-teal-50 px-2.5 py-1 text-[11px] font-medium text-teal-700"
                           >
                             {formatDate(date)}
                           </span>
@@ -4792,7 +4801,7 @@ function DailyTopicsPanel({
               <div className="border-b border-gray-100 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-                    <ListChecks size={16} className="text-violet-600" />
+                    <ListChecks size={16} className="text-teal-600" />
                     Syllabus
                   </h3>
 
@@ -4935,7 +4944,7 @@ function DailyTopicsPanel({
             <div className="rounded-2xl border border-gray-200 lg:col-span-3">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 p-4">
                 <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-                  <CalendarDays size={16} className="text-blue-600" />
+                  <CalendarDays size={16} className="text-teal-600" />
                   Daily reports
                 </h3>
 
@@ -4991,7 +5000,7 @@ function DailyTopicsPanel({
                           <StatusBadge status={report.completionStatus} />
 
                           {report.instructorId && (
-                            <span className="rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-semibold text-violet-700">
+                            <span className="rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-semibold text-teal-700">
                               {report.instructorName ||
                                 employeeLabel(report.instructorId) ||
                                 "Employee"}
@@ -5003,7 +5012,7 @@ function DailyTopicsPanel({
                           {report.topicsCovered?.map((item, index) => (
                             <span
                               key={index}
-                              className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-800"
+                              className="rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-medium text-teal-800"
                             >
                               {item}
                             </span>
@@ -5196,7 +5205,7 @@ function DailyTopicsPanel({
                       <button
                         type="button"
                         onClick={toggleModule}
-                        className="text-xs font-semibold text-blue-700 hover:text-blue-900"
+                        className="text-xs font-semibold text-teal-700 hover:text-teal-900"
                       >
                         {allModuleSelected
                           ? "Clear"
